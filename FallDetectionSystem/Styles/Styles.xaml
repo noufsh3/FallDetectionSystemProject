@@ -1,0 +1,1062 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:y="clr-namespace:FallDetectionSystem.Model"
+    xmlns:converters="clr-namespace:FallDetectionSystem.ViewModel.ValueConverters"
+    >
+    <converters:RoomStatusConverter x:Key="RoomStatusConverter"/>
+    <converters:StatusToTextConverter x:Key="StatusToTextConverter"/>
+
+
+    <!-- IN BED ICON -->
+    <DrawingImage x:Key="InBedIcon">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#B8DCFF">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <!-- Pillow / patient head -->
+                            <EllipseGeometry Center="5,8"
+                                         RadiusX="2.5"
+                                         RadiusY="2.5"/>
+                            <!-- Mattress -->
+                            <RectangleGeometry Rect="3,10,17,5"
+                                           RadiusX="1.5"
+                                           RadiusY="1.5"/>
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+
+                <GeometryDrawing Brush="{x:Null}">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#B8DCFF"
+                         Thickness="2"
+                         StartLineCap="Round"
+                         EndLineCap="Round"/>
+                    </GeometryDrawing.Pen>
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <LineGeometry StartPoint="2,4"
+                                      EndPoint="2,20"/>
+                            <LineGeometry StartPoint="2,15"
+                                      EndPoint="22,15"/>
+                            <LineGeometry StartPoint="22,15"
+                                      EndPoint="22,20"/>
+                            <LineGeometry StartPoint="2,19"
+                                      EndPoint="22,19"/>
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- PATIENT LEFT BED ICON -->
+    <DrawingImage x:Key="LeftBedIcon">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#FFD166"
+                Geometry="M12,2
+                          A2.5,2.5 0 1 1 12,7
+                          A2.5,2.5 0 1 1 12,2 Z"/>
+
+                <GeometryDrawing Brush="{x:Null}">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#FFD166"
+                         Thickness="2.2"
+                         StartLineCap="Round"
+                         EndLineCap="Round"
+                         LineJoin="Round"/>
+                    </GeometryDrawing.Pen>
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <!-- Body -->
+                            <LineGeometry StartPoint="12,8"
+                                      EndPoint="12,15"/>
+                            <!-- Arms -->
+                            <LineGeometry StartPoint="12,10"
+                                      EndPoint="7,13"/>
+                            <LineGeometry StartPoint="12,10"
+                                      EndPoint="17,12"/>
+                            <!-- Legs -->
+                            <LineGeometry StartPoint="12,15"
+                                      EndPoint="8,22"/>
+                            <LineGeometry StartPoint="12,15"
+                                      EndPoint="17,21"/>
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- FALL RISK ICON -->
+    <DrawingImage x:Key="FallRiskIcon">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <!-- Warning triangle -->
+                <GeometryDrawing Brush="#FF526B"
+                Geometry="M12,2
+                          Q11,2 10.4,3.2
+                          L1.3,19
+                          Q0.5,21 2.5,21
+                          L21.5,21
+                          Q23.5,21 22.7,19
+                          L13.6,3.2
+                          Q13,2 12,2 Z"/>
+
+                <!-- Exclamation mark -->
+                <GeometryDrawing Brush="#321C26">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <RectangleGeometry Rect="11,8,2,7"
+                                           RadiusX="1"
+                                           RadiusY="1"/>
+                            <EllipseGeometry Center="12,18"
+                                         RadiusX="1.2"
+                                         RadiusY="1.2"/>
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+    <!-- Primary Colors -->
+    <Color x:Key="PrimaryNavy">#111E2F</Color>
+    <Color x:Key="SecondaryNavy">#142D4E</Color>
+    <Color x:Key="LightNavy">#1E3A5F</Color>
+
+    <!-- Background Colors -->
+    <Color x:Key="WindowBackground">#F4F6F9</Color>
+    <Color x:Key="SidebarBackground">#F1F5F9</Color>
+    <Color x:Key="ContentBackground">#FFFFFF</Color>
+    <Color x:Key="HoverBackground">#DCE5F0</Color>
+    <!-- Selected Tab Colors -->
+    <Color x:Key="SelectedTabBackground">#040D18</Color>
+    <Color x:Key="SelectedTabForeground">#FFFFFF</Color>
+
+    <SolidColorBrush x:Key="SelectedTabBackgroundBrush"
+                 Color="{StaticResource SelectedTabBackground}"/>
+
+    <SolidColorBrush x:Key="SelectedTabForegroundBrush"
+                 Color="{StaticResource SelectedTabForeground}"/>
+    <!-- Text Colors -->
+    <Color x:Key="PrimaryText">#334155</Color>
+    <Color x:Key="SecondaryText">#64748B</Color>
+    <Color x:Key="LightText">#F7F6FC</Color>
+
+    <Color x:Key="MidnightNavy">#030B17</Color>
+    <SolidColorBrush x:Key="MidnightNavyBrush"
+                 Color="{StaticResource MidnightNavy}"/>
+    
+    <!-- Border Colors -->
+    <Color x:Key="BorderColor">#D9E0E8</Color>
+
+    <!-- Brushes -->
+    <SolidColorBrush x:Key="PrimaryNavyBrush"
+                     Color="{StaticResource PrimaryNavy}"/>
+
+    <SolidColorBrush x:Key="SecondaryNavyBrush"
+                     Color="{StaticResource SecondaryNavy}"/>
+
+    <SolidColorBrush x:Key="LightNavyBrush"
+                     Color="{StaticResource LightNavy}"/>
+
+    <SolidColorBrush x:Key="WindowBackgroundBrush"
+                     Color="{StaticResource WindowBackground}"/>
+
+    <SolidColorBrush x:Key="SidebarBackgroundBrush"
+                     Color="{StaticResource SidebarBackground}"/>
+
+    <SolidColorBrush x:Key="ContentBackgroundBrush"
+                     Color="{StaticResource ContentBackground}"/>
+
+    <SolidColorBrush x:Key="HoverBackgroundBrush"
+                     Color="{StaticResource HoverBackground}"/>
+
+    <SolidColorBrush x:Key="PrimaryTextBrush"
+                     Color="{StaticResource PrimaryText}"/>
+
+    <SolidColorBrush x:Key="SecondaryTextBrush"
+                     Color="{StaticResource SecondaryText}"/>
+
+    <SolidColorBrush x:Key="WhiteTextBrush"
+                     Color="{StaticResource LightText}"/>
+
+    <SolidColorBrush x:Key="BorderBrushColor"
+                     Color="{StaticResource BorderColor}"/>
+    <Style x:Key="BlueBorderStyle" TargetType="{x:Type Border}">
+        <Setter Property="Width" Value="180"/>
+        <Setter Property="Height" Value="75"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Background" Value="#111D2F"/>
+        <Setter Property="BorderThickness" Value="2"/>
+        <Setter Property="BorderBrush" Value="#1A2535"/>
+    </Style>
+    <Style x:Key="GreenBorderStyle" TargetType="{x:Type Border}">
+        <Setter Property="Width" Value="180"/>
+        <Setter Property="Height" Value="75"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Background" Value="#13242A"/>
+        <Setter Property="BorderThickness" Value="2"/>
+        <Setter Property="BorderBrush" Value="#1C2D35"/>
+    </Style>
+    <Style x:Key="RedBorderStyle" TargetType="{x:Type Border}">
+        <Setter Property="Width" Value="180"/>
+        <Setter Property="Height" Value="75"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Background" Value="#251825"/>
+        <Setter Property="BorderThickness" Value="2"/>
+        <Setter Property="BorderBrush" Value="#33232F"/>
+    </Style>
+    <Style x:Key="YellowBorderStyle" TargetType="{x:Type Border}">
+        <Setter Property="Width" Value="180"/>
+        <Setter Property="Height" Value="75"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Background" Value="#202123"/>
+        <Setter Property="BorderThickness" Value="2"/>
+        <Setter Property="BorderBrush" Value="#2C3033"/>
+    </Style>
+
+    <!-- Default filter button -->
+    <Style x:Key="FilterButtonStyle" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="#D3D9E5"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="14,8"/>
+        <Setter Property="Margin" Value="3,0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="ButtonBorder"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="15"
+                                Padding="{TemplateBinding Padding}">
+                        <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"/>
+                    </Border>
+
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="ButtonBorder"
+                                        Property="Background"
+                                        Value="#A8D0FF"/>
+                            <Setter Property="Foreground"
+                                        Value="#07172B"/>
+                            <Setter Property="FontWeight"
+                                        Value="SemiBold"/>
+                        </Trigger>
+
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="ButtonBorder"
+                                        Property="Opacity"
+                                        Value="0.85"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+
+
+    <!-- Rounded dark ComboBox -->
+    <Style x:Key="FloorComboStyle" TargetType="ComboBox">
+        <Setter Property="Foreground" Value="#DCE8F8"/>
+        <Setter Property="Background" Value="#0B192A"/>
+        <Setter Property="BorderBrush" Value="#30465F"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Height" Value="34"/>
+        <Setter Property="Width" Value="95"/>
+        <Setter Property="Cursor" Value="Hand"/>
+
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBox">
+                    <Grid>
+                        <Border x:Name="OuterBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="11"/>
+
+                        <!-- Selected item -->
+                        <ContentPresenter
+                        Margin="13,0,30,0"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Left"
+                        Content="{TemplateBinding SelectionBoxItem}"
+                        ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                        IsHitTestVisible="False"/>
+
+                        <!-- Dropdown arrow -->
+                        <Path Data="M 0 0 L 4 4 L 8 0"
+                          Stroke="#B7CCE5"
+                          StrokeThickness="1.4"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          HorizontalAlignment="Right"
+                          VerticalAlignment="Center"
+                          Margin="0,0,13,0"
+                          IsHitTestVisible="False"/>
+
+                        <!-- Clickable surface -->
+                        <ToggleButton
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Focusable="False"
+                        ClickMode="Press"
+                        IsChecked="{Binding IsDropDownOpen,
+                            RelativeSource={RelativeSource TemplatedParent},
+                            Mode=TwoWay}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border Background="Transparent"/>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+
+                        <!-- Dropdown list -->
+                        <Popup x:Name="PART_Popup"
+                           Placement="Bottom"
+                           AllowsTransparency="True"
+                           Focusable="False"
+                           IsOpen="{TemplateBinding IsDropDownOpen}"
+                           PopupAnimation="Fade">
+
+                            <Border Background="#102238"
+                                BorderBrush="#30465F"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                MinWidth="{Binding ActualWidth,
+                                    RelativeSource={RelativeSource TemplatedParent}}"
+                                Margin="0,4,0,0">
+
+                                <ScrollViewer MaxHeight="220"
+                                          CanContentScroll="True">
+                                    <ItemsPresenter/>
+                                </ScrollViewer>
+
+                            </Border>
+                        </Popup>
+                    </Grid>
+
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="OuterBorder"
+                                Property="BorderBrush"
+                                Value="#50739A"/>
+                        </Trigger>
+
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="OuterBorder"
+                                Property="Opacity"
+                                Value="0.5"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Dropdown item style -->
+    <Style x:Key="FloorItemStyle" TargetType="ComboBoxItem">
+        <Setter Property="Foreground" Value="#DCE8F8"/>
+        <Setter Property="Padding" Value="12,9"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBoxItem">
+                    <Border x:Name="ItemBorder"
+                        Background="Transparent"
+                        CornerRadius="6"
+                        Margin="3,2"
+                        Padding="{TemplateBinding Padding}">
+                        <ContentPresenter/>
+                    </Border>
+
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="ItemBorder"
+                                Property="Background"
+                                Value="#213B57"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="ItemBorder"
+                                Property="Background"
+                                Value="#294968"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Room card template -->
+    <DataTemplate x:Key="RoomCardTemplate">
+
+        <Border Height="115"
+            Margin="6"
+            CornerRadius="10"
+            BorderThickness="1.3"
+            Background="{Binding CurrentBedStatus,
+                Converter={StaticResource RoomStatusConverter},
+                ConverterParameter=Background}"
+            BorderBrush="{Binding CurrentBedStatus,
+                Converter={StaticResource RoomStatusConverter},
+                ConverterParameter=Border}">
+
+            <Grid Margin="10" ClipToBounds="True">
+
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Room image in background -->
+                <Image Grid.RowSpan="3"
+                   Source="/Resources/Images/Room.png"
+                   Width="150"
+                   HorizontalAlignment="Right"
+                   VerticalAlignment="Top"
+                   Stretch="Uniform"
+                   Opacity="0.8"
+                   Margin="0,-4,-20,0"
+                   IsHitTestVisible="False"/>
+
+                <!-- Room number -->
+                <TextBlock Grid.Row="0"
+                       Text="{Binding RoomNumber,
+                           StringFormat={}{0:0}}"
+                       FontSize="15"
+                       FontWeight="SemiBold"
+                       Foreground="White"
+                       Panel.ZIndex="1"/>
+
+                <!-- Status indicator -->
+                <Ellipse Grid.Row="1"
+                     Width="10"
+                     Height="10"
+                     HorizontalAlignment="Left"
+                     VerticalAlignment="Center"
+                     Fill="{Binding CurrentBedStatus,
+                         Converter={StaticResource RoomStatusConverter},
+                         ConverterParameter=Indicator}"
+                     Panel.ZIndex="1"/>
+
+                <!-- Status icon and text -->
+                <StackPanel Grid.Row="2"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        Panel.ZIndex="1">
+
+                    <!-- Vector status icon -->
+                    <Image Width="20"
+                       Height="20"
+                       Margin="0,0,8,0"
+                       Stretch="Uniform">
+
+                        <Image.Style>
+                            <Style TargetType="Image">
+
+                                <Setter Property="Source"
+                                    Value="{StaticResource InBedIcon}"/>
+
+                                <Style.Triggers>
+
+                                    <!-- In Bed -->
+                                    <DataTrigger Binding="{Binding CurrentBedStatus}"
+             Value="{x:Static y:Status.InBed}">
+                                        <Setter Property="Source"
+            Value="{StaticResource InBedIcon}"/>
+                                    </DataTrigger>
+
+                                    <!-- Left Bed -->
+                                    <DataTrigger
+                                    Binding="{Binding CurrentBedStatus}"
+             Value="{x:Static y:Status.LeftBed}">
+                                        <Setter Property="Source"
+                                            Value="{StaticResource LeftBedIcon}"/>
+                                    </DataTrigger>
+
+                                    <!-- Fall Risk -->
+                                    <DataTrigger
+                                    Binding="{Binding CurrentBedStatus}"
+             Value="{x:Static y:Status.FallRisk}">
+                                        <Setter Property="Source"
+                                            Value="{StaticResource FallRiskIcon}"/>
+                                    </DataTrigger>
+
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
+
+                    <!-- Status text -->
+                    <TextBlock FontSize="12"
+                           VerticalAlignment="Center"
+                           Foreground="White"
+                           Text="{Binding CurrentBedStatus,
+                               Converter={StaticResource RoomStatusConverter},
+                               ConverterParameter=Text}"/>
+
+                </StackPanel>
+
+            </Grid>
+        </Border>
+    </DataTemplate>
+    
+    
+
+
+    <!-- Custom dark ScrollViewer -->
+    <Style x:Key="CustomScrollViewerStyle"
+       TargetType="{x:Type ScrollViewer}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ScrollViewer}">
+                    <Grid Background="{TemplateBinding Background}"
+                      ClipToBounds="True">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Scrollable content -->
+                        <ScrollContentPresenter
+                        Grid.Column="0"
+                        Margin="{TemplateBinding Padding}"
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        CanContentScroll="{TemplateBinding CanContentScroll}"
+                        KeyboardNavigation.DirectionalNavigation="Local"/>
+
+                        <!-- Custom vertical scrollbar -->
+                        <ScrollBar
+                        x:Name="PART_VerticalScrollBar"
+                        Grid.Column="1"
+                        Orientation="Vertical"
+                        Minimum="0"
+                        Maximum="{TemplateBinding ScrollableHeight}"
+                        ViewportSize="{TemplateBinding ViewportHeight}"
+                        Value="{Binding VerticalOffset,
+                            RelativeSource={RelativeSource TemplatedParent},
+                            Mode=OneWay}"
+                        Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}">
+
+                            <ScrollBar.Template>
+                                <ControlTemplate TargetType="{x:Type ScrollBar}">
+                                    <Grid Background="Transparent"
+                                      Width="8">
+                                        <Border
+                                        Background="#17283B"
+                                        CornerRadius="4"
+                                        Margin="2,0"/>
+
+                                        <Track x:Name="PART_Track"
+                                           IsDirectionReversed="True">
+                                            <Track.DecreaseRepeatButton>
+                                                <RepeatButton
+                                                Command="ScrollBar.PageUpCommand"
+                                                Opacity="0"
+                                                Focusable="False"/>
+                                            </Track.DecreaseRepeatButton>
+
+                                            <Track.Thumb>
+                                                <Thumb MinHeight="28">
+                                                    <Thumb.Template>
+                                                        <ControlTemplate TargetType="{x:Type Thumb}">
+                                                            <Border
+                                                            x:Name="ThumbBorder"
+                                                            Background="#45698D"
+                                                            CornerRadius="4"
+                                                            Margin="1"/>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver"
+                                                                     Value="True">
+                                                                    <Setter TargetName="ThumbBorder"
+                                                                        Property="Background"
+                                                                        Value="#79B8F5"/>
+                                                                </Trigger>
+                                                                <Trigger Property="IsDragging"
+                                                                     Value="True">
+                                                                    <Setter TargetName="ThumbBorder"
+                                                                        Property="Background"
+                                                                        Value="#A8D0FF"/>
+                                                                </Trigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Thumb.Template>
+                                                </Thumb>
+                                            </Track.Thumb>
+
+                                            <Track.IncreaseRepeatButton>
+                                                <RepeatButton
+                                                Command="ScrollBar.PageDownCommand"
+                                                Opacity="0"
+                                                Focusable="False"/>
+                                            </Track.IncreaseRepeatButton>
+                                        </Track>
+                                    </Grid>
+                                </ControlTemplate>
+                            </ScrollBar.Template>
+                        </ScrollBar>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        
+        
+       
+    </Style>
+
+        <!-- Main Events Table -->
+        <Style x:Key="EventsListViewStyle"
+           TargetType="{x:Type ListView}">
+
+            <Setter Property="Background" Value="{StaticResource MidnightNavyBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{StaticResource WhiteTextBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility"
+                Value="Disabled"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility"
+                Value="Auto"/>
+
+        </Style>
+
+    <Style x:Key="GridHeaderStyle"
+       TargetType="{x:Type GridViewColumnHeader}">
+
+        <Setter Property="Background" Value="{StaticResource MidnightNavyBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource WhiteTextBrush}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="Normal"/>
+        <Setter Property="Padding" Value="5,5"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+
+        <!-- Remove the default column separator -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type GridViewColumnHeader}">
+                    <Border Background="{TemplateBinding Background}"
+                        Padding="{TemplateBinding Padding}">
+
+                        <ContentPresenter
+                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"/>
+
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+
+    </Style>
+
+
+
+    <DataTemplate x:Key="EventsEventTemplate">
+
+        <Grid VerticalAlignment="Center">
+
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="24"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- EVENT ICON -->
+            <Image x:Name="EventIcon"
+               Grid.Column="0"
+               Width="18"
+               Height="18"
+               Stretch="Uniform"
+               VerticalAlignment="Center">
+
+                <Image.Style>
+                    <Style TargetType="Image">
+
+                        <Setter Property="Source"
+                            Value="{StaticResource InBedIcon}"/>
+
+                        <Style.Triggers>
+
+                            <!-- FALL RISK -->
+                            <DataTrigger Binding="{Binding CurrentBedStatus}"
+                                     Value="{x:Static y:Status.FallRisk}">
+                                <Setter Property="Source"
+                                    Value="{StaticResource FallRiskIcon}"/>
+                            </DataTrigger>
+
+                            <!-- PATIENT LEFT BED -->
+                            <DataTrigger Binding="{Binding CurrentBedStatus}"
+                                     Value="{x:Static y:Status.LeftBed}">
+                                <Setter Property="Source"
+                                    Value="{StaticResource LeftBedIcon}"/>
+                            </DataTrigger>
+
+                            <!-- PATIENT BACK IN BED -->
+                            <DataTrigger Binding="{Binding CurrentBedStatus}"
+                                     Value="{x:Static y:Status.InBed}">
+                                <Setter Property="Source"
+                                    Value="{StaticResource InBedIcon}"/>
+                            </DataTrigger>
+
+                        </Style.Triggers>
+                    </Style>
+                </Image.Style>
+
+            </Image>
+
+            <!-- EVENT TEXT -->
+            <TextBlock Grid.Column="1"
+             Text="{Binding CurrentBedStatus,
+               Converter={StaticResource StatusToTextConverter}}"
+                       FontSize="12"
+                   VerticalAlignment="Center"
+                   Margin="5,0,0,0">
+
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+
+                        <Setter Property="Foreground"
+                            Value="#DCE6F2"/>
+
+                        <Style.Triggers>
+
+                            <!-- FALL RISK -->
+                            <DataTrigger Binding="{Binding CurrentBedStatus}"
+                                     Value="{x:Static y:Status.FallRisk}">
+                                <Setter Property="Foreground"
+                                    Value="#FF5268"/>
+                            </DataTrigger>
+
+                            <!-- PATIENT LEFT BED -->
+                            <DataTrigger Binding="{Binding CurrentBedStatus}"
+                                     Value="{x:Static y:Status.LeftBed}">
+                                <Setter Property="Foreground"
+                                    Value="#FFC94D"/>
+                            </DataTrigger>
+
+                            <!-- PATIENT IN BED -->
+                            <DataTrigger Binding="{Binding CurrentBedStatus}"
+                                     Value="{x:Static y:Status.InBed}">
+                                <Setter Property="Foreground"
+                                    Value="#B8DCFF"/>
+                            </DataTrigger>
+
+                        </Style.Triggers>
+
+                    </Style>
+                </TextBlock.Style>
+
+            </TextBlock>
+
+        </Grid>
+
+    </DataTemplate>
+
+
+
+
+
+    <DataTemplate x:Key="EventsStatusTemplate">
+
+        <Border x:Name="StatusBadge"
+            Background="#20344C"
+            CornerRadius="12"
+            Padding="10,4"
+            HorizontalAlignment="Left">
+
+            <StackPanel Orientation="Horizontal">
+
+                <Ellipse x:Name="StatusDot"
+                     Width="8"
+                     Height="8"
+                     Fill="#83A9D8"
+                     Margin="0,0,7,0"/>
+
+                <TextBlock x:Name="StatusText"
+                       Text="{Binding EventStatus}"
+                       Foreground="#83A9D8"
+                       FontSize="11"
+                       VerticalAlignment="Center"/>
+
+            </StackPanel>
+
+        </Border>
+
+        <DataTemplate.Triggers>
+
+            <!-- Resolved: Always Blue -->
+            <DataTrigger Binding="{Binding EventStatus}"
+                     Value="{x:Static y:EventStatus.Resolved}">
+
+                <Setter TargetName="StatusBadge"
+                    Property="Background"
+                    Value="#20344C"/>
+
+                <Setter TargetName="StatusDot"
+                    Property="Fill"
+                    Value="#83A9D8"/>
+
+                <Setter TargetName="StatusText"
+                    Property="Foreground"
+                    Value="#83A9D8"/>
+
+            </DataTrigger>
+
+            <!-- Active + LeftBed: Yellow -->
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+
+                    <Condition Binding="{Binding EventStatus}"
+                           Value="{x:Static y:EventStatus.Active}"/>
+
+                    <Condition Binding="{Binding CurrentBedStatus}"
+                           Value="{x:Static y:Status.LeftBed}"/>
+
+                </MultiDataTrigger.Conditions>
+
+                <Setter TargetName="StatusBadge"
+                    Property="Background"
+                    Value="#3D3420"/>
+
+                <Setter TargetName="StatusDot"
+                    Property="Fill"
+                    Value="#FFC94D"/>
+
+                <Setter TargetName="StatusText"
+                    Property="Foreground"
+                    Value="#FFC94D"/>
+
+            </MultiDataTrigger>
+
+            <!-- Active + FallRisk: Red -->
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+
+                    <Condition Binding="{Binding EventStatus}"
+                           Value="{x:Static y:EventStatus.Active}"/>
+
+                    <Condition Binding="{Binding CurrentBedStatus}"
+                           Value="{x:Static y:Status.FallRisk}"/>
+
+                </MultiDataTrigger.Conditions>
+
+                <Setter TargetName="StatusBadge"
+                    Property="Background"
+                    Value="#38202B"/>
+
+                <Setter TargetName="StatusDot"
+                    Property="Fill"
+                    Value="#FF5268"/>
+
+                <Setter TargetName="StatusText"
+                    Property="Foreground"
+                    Value="#FF7183"/>
+
+            </MultiDataTrigger>
+
+            <!-- Active + InBed: Green -->
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+
+                    <Condition Binding="{Binding EventStatus}"
+                           Value="{x:Static y:EventStatus.Active}"/>
+
+                    <Condition Binding="{Binding CurrentBedStatus}"
+                           Value="{x:Static y:Status.InBed}"/>
+
+                </MultiDataTrigger.Conditions>
+
+                <Setter TargetName="StatusBadge"
+                    Property="Background"
+                    Value="#1D382F"/>
+
+                <Setter TargetName="StatusDot"
+                    Property="Fill"
+                    Value="#55E6AE"/>
+
+                <Setter TargetName="StatusText"
+                    Property="Foreground"
+                    Value="#55E6AE"/>
+
+            </MultiDataTrigger>
+
+        </DataTemplate.Triggers>
+
+    </DataTemplate>
+
+
+
+    <!-- Table Headers -->
+        <Style x:Key="EventsHeaderStyle"
+           TargetType="{x:Type GridViewColumnHeader}">
+
+            <Setter Property="Background" Value="Red"/>
+            <Setter Property="Foreground" Value="#AFC2D8"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Padding" Value="12,12"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="BorderBrush" Value="#1B344A"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+
+        </Style>
+
+        <!-- Table Rows -->
+        <Style x:Key="EventsRowStyle"
+           TargetType="{x:Type ListViewItem}">
+
+            <Setter Property="Height" Value="37"/>
+            <Setter Property="Foreground" Value="{StaticResource WhiteTextBrush}"/>
+            <Setter Property="Background" Value="{StaticResource MidnightNavyBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ListViewItem}">
+
+                        <Border x:Name="RowBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="#142C40"
+                            BorderThickness="0,0,0,1"
+                            Padding="0">
+
+                            <GridViewRowPresenter
+                            Content="{TemplateBinding Content}"
+                            Columns="{Binding View.Columns,
+                            RelativeSource={RelativeSource AncestorType={x:Type ListView}}}"
+                            VerticalAlignment="Center"/>
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RowBorder"
+                                    Property="Background"
+                                    Value="#102B42"/>
+                            </Trigger>
+
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="RowBorder"
+                                    Property="Background"
+                                    Value="#153652"/>
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+
+        </Style>
+
+
+
+    <DataTemplate x:Key="EventsTimeTemplate">
+
+        <StackPanel Orientation="Horizontal"
+                VerticalAlignment="Center">
+
+            <!-- COLORED EVENT INDICATOR -->
+            <Ellipse Width="12"
+                 Height="12"
+                 Margin="0,0,12,0">
+
+                <Ellipse.Style>
+                    <Style TargetType="Ellipse">
+
+                        <Setter Property="Fill" Value="#B8DCFF"/>
+
+                        <Style.Triggers>
+
+                            <DataTrigger Binding="{Binding CurrentBedStatus}"
+                                     Value="{x:Static y:Status.FallRisk}">
+                                <Setter Property="Fill" Value="#FF5268"/>
+                            </DataTrigger>
+
+                            <DataTrigger Binding="{Binding CurrentBedStatus}"
+                                     Value="{x:Static y:Status.LeftBed}">
+                                <Setter Property="Fill" Value="#FFC94D"/>
+                            </DataTrigger>
+
+                            <DataTrigger Binding="{Binding CurrentBedStatus}"
+                                     Value="{x:Static y:Status.InBed}">
+                                <Setter Property="Fill" Value="#B8DCFF"/>
+                            </DataTrigger>
+
+                        </Style.Triggers>
+                    </Style>
+                </Ellipse.Style>
+
+            </Ellipse>
+
+            <!-- TIME -->
+            <TextBlock Text="{Binding Time, StringFormat={}{0:HH:mm:ss}}"
+                   Foreground="#DCE6F2"
+                   FontSize="12"
+                   VerticalAlignment="Center"/>
+
+        </StackPanel>
+
+    </DataTemplate>
+
+
+    <DataTemplate x:Key="EventsRoomTemplate">
+
+        <TextBlock Text="{Binding RoomNumber}"
+               FontSize="12"
+               FontWeight="SemiBold"
+               VerticalAlignment="Center">
+
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+
+                    <Setter Property="Foreground" Value="#DCE6F2"/>
+
+                    <Style.Triggers>
+
+                        <DataTrigger Binding="{Binding CurrentBedStatus}"
+                                 Value="{x:Static y:Status.FallRisk}">
+                            <Setter Property="Foreground" Value="#FF5268"/>
+                        </DataTrigger>
+
+                        <DataTrigger Binding="{Binding CurrentBedStatus}"
+                                 Value="{x:Static y:Status.LeftBed}">
+                            <Setter Property="Foreground" Value="#FFC94D"/>
+                        </DataTrigger>
+
+                        <DataTrigger Binding="{Binding CurrentBedStatus}"
+                                 Value="{x:Static y:Status.InBed}">
+                            <Setter Property="Foreground" Value="#B8DCFF"/>
+                        </DataTrigger>
+
+                    </Style.Triggers>
+
+                </Style>
+            </TextBlock.Style>
+
+        </TextBlock>
+
+    </DataTemplate>
+
+</ResourceDictionary>

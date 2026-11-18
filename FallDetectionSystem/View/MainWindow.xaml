@@ -1,0 +1,570 @@
+﻿<Window x:Class="FallDetectionSystem.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:FallDetectionSystem"
+        mc:Ignorable="d"
+        Title="Fall Detection System" WindowState="Maximized" 
+        WindowStartupLocation="CenterScreen"
+        Background ="{StaticResource PrimaryNavyBrush}" > 
+
+    <Grid Margin="5,15,0,0"  >
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Border Grid.Row="0" Background="{StaticResource PrimaryNavyBrush}" Height="80">
+            <StackPanel Orientation="Horizontal">
+                <StackPanel Orientation="Vertical">
+                    <Label Content="Smart Fall Detection System" Foreground="{StaticResource WhiteTextBrush}" FontSize="18" FontWeight="Bold"/>
+                    <Label Content="Patient Safety Monitoring" Foreground="{StaticResource SecondaryTextBrush}" FontSize="18" />
+                </StackPanel>
+                <Rectangle Width="1150"/>
+                <Label Name="DateText" Content="Sat, 31 Oct 2026" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,-25,0,0" VerticalAlignment="Center" FontSize="18" FontWeight="Bold" HorizontalAlignment="Left"/>
+                <Button Margin="15,-30,0,0"
+                    Height="30"
+                    Background="Transparent"
+                    Foreground="{StaticResource SecondaryTextBrush}"
+                    BorderThickness="0"
+                    Cursor="Hand"
+                    ToolTip="Notifications">        
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <ContentPresenter
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"/>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Button.Style>
+
+                    <TextBlock Text="&#x1F514;"
+               FontSize="25"
+               HorizontalAlignment="Center"
+               VerticalAlignment="Center"/>
+                </Button>
+
+
+                <Button Width="45"
+        Height="45"
+        ToolTip="Profile"
+        Background="#334155"
+        BorderThickness="0"
+        Cursor="Hand" VerticalAlignment="Center" Margin="20 , -20 ,0,0">
+
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Circle"
+                    Background="{TemplateBinding Background}"
+                    CornerRadius="24"
+                    Width="{TemplateBinding Width}"
+                    Height="{TemplateBinding Height}">
+
+                                <Grid>
+                                    <!-- User profile icon -->
+                                    <Path Data="M12,12 C14.2,12 16,10.2 16,8
+                                C16,5.8 14.2,4 12,4
+                                C9.8,4 8,5.8 8,8
+                                C8,10.2 9.8,12 12,12 Z
+                                M12,14 C7.6,14 4,16.2 4,19
+                                L4,20 L20,20 L20,19
+                                C20,16.2 16.4,14 12,14 Z"
+                          Fill="{StaticResource SecondaryTextBrush}"
+                          Stretch="Uniform"
+                          Width="24"
+                          Height="24"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Circle"
+                            Property="Background"
+                            Value="#CBD9EE"/>
+                                </Trigger>
+
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Circle"
+                            Property="Background"
+                            Value="#B5C8E5"/>
+                                </Trigger>
+
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Circle"
+                            Property="Opacity"
+                            Value="0.5"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+
+            </StackPanel>
+        </Border>
+
+
+
+            <StackPanel Width="145" Grid.Row="1" HorizontalAlignment="Left" Panel.ZIndex="1" Margin="20 750 0 0">
+
+                <!-- TOP SEPARATOR -->
+                <Border Height="1"
+                Background="#26394B"
+                Margin="0,0,0,17"/>
+
+                <!-- SYSTEM ONLINE -->
+                <StackPanel Orientation="Horizontal"
+                    VerticalAlignment="Center"
+                    Margin="0,0,0,13">
+
+                    <Ellipse Width="11"
+                     Height="11"
+                     Fill="#43E6A0"
+                     Margin="0,0,12,0"/>
+
+                    <TextBlock Text="System Online"
+                       Foreground="#43E6A0"
+                       FontSize="14"
+                       FontWeight="Medium"
+                       VerticalAlignment="Center"/>
+
+                </StackPanel>
+
+                <!-- SENSOR STATUS -->
+                <TextBlock Text="All Sensors Connected"
+                   Foreground="#DCE6F2"
+                   FontSize="13"
+                   Margin="0,0,0,13"/>
+
+                <!-- LAST UPDATE LABEL -->
+                <TextBlock Text="Last update"
+                   Foreground="#A8B9CC"
+                   FontSize="12"/>
+
+                <!-- LAST UPDATE TIME -->
+                <TextBlock x:Name="LastUpdateText"
+                   Text="Oct 31, 2026 12:14:32"
+                   Foreground="#DCE6F2"
+                   FontSize="12"
+                   Margin="0,2,0,0"/>
+
+            </StackPanel>
+
+
+        <TabControl Grid.Row="1" TabStripPlacement="Left"
+                     Background="Transparent"
+
+                    BorderThickness="0">
+
+            <!-- Side Tab Style -->
+            <TabControl.Resources>
+                <Style TargetType="{x:Type TabItem}">
+                    <Setter Property="Width" Value="180"/>
+                    <Setter Property="Height" Value="55"/>
+                    <Setter Property="Padding" Value="15,10"/>
+                    <Setter Property="FontSize" Value="14"/>
+                    <Setter Property="Foreground" Value="{StaticResource WhiteTextBrush}"/>
+                    <Setter Property="Background" Value="{StaticResource PrimaryNavyBrush}"/>
+                    <Setter Property="BorderThickness" Value="0"/>
+                    <Setter Property="HorizontalContentAlignment"
+                            Value="Left"/>
+
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="{x:Type TabItem}">
+                                <Border x:Name="TabBorder"
+                                        Background="{TemplateBinding Background}"
+                                        Padding="{TemplateBinding Padding}"
+                                        CornerRadius="6">
+                                    <ContentPresenter
+                                        ContentSource="Header"
+                                        VerticalAlignment="Center"
+                                        HorizontalAlignment="Left"/>
+                                </Border>
+
+                                <ControlTemplate.Triggers>
+
+                                    <!-- Selected Tab -->
+                                    <Trigger Property="IsSelected"
+                                             Value="True">
+                                        <Setter TargetName="TabBorder"
+                                                Property="Background"
+                                                Value="{StaticResource LightNavyBrush}"/>
+                                        <Setter Property="Foreground"
+                                                Value="{StaticResource SelectedTabForegroundBrush}"/>
+                                        <Setter Property="FontWeight"
+                                                Value="SemiBold"/>
+                                    </Trigger>
+
+                                    <!-- Hover Effect -->
+                                    <MultiTrigger>
+                                        <MultiTrigger.Conditions>
+                                            <Condition Property="IsMouseOver"
+                                                       Value="True"/>
+                                            <Condition Property="IsSelected"
+                                                       Value="False"/>
+                                        </MultiTrigger.Conditions>
+
+                                        <Setter TargetName="TabBorder"
+                                                Property="Background"
+                                                Value="{StaticResource LightNavyBrush}"/>
+                                    </MultiTrigger>
+
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </TabControl.Resources>
+
+            <!-- Dashboard Tab -->
+            <TabItem Header="Dashboard">
+                <Grid   >
+                    <Border Background="{StaticResource MidnightNavyBrush}" Width="1600" Margin="0,0,-5,0" Height="900">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="auto"/>
+                                <RowDefinition Height="auto"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="20,20,0,0">
+                                <Border Style="{StaticResource BlueBorderStyle}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="/Resources/Images/Glossy Blue Sleeping Bed Icon.png"
+                                                       Width="80"
+                                                       Height="80"
+                                                       Stretch="Uniform"/>
+                                        <StackPanel Orientation="Vertical" >
+                                            <Label Content="24" FontWeight="Bold" FontSize="22" Foreground="{StaticResource WhiteTextBrush}" Margin="0,5,0,0"/>
+                                            <Label Content="Total Rooms" FontSize="12" Foreground="{StaticResource WhiteTextBrush}"  Margin="0,-6,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource GreenBorderStyle}" Margin="7,0,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="/Resources/Images/Green Status Indicator.png"
+                                                       Width="35"
+                                                       Stretch="Uniform" Margin="15,0,10,0"/>
+                                        <StackPanel Orientation="Vertical" >
+                                            <Label Content="20" FontWeight="Bold" FontSize="22" Foreground="{StaticResource WhiteTextBrush}" Margin="0,5,0,0"/>
+                                            <Label Content="Normal" FontSize="12" Foreground="{StaticResource WhiteTextBrush}"  Margin="0,-6,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource YellowBorderStyle}" Margin="7,0,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="/Resources/Images/Attention Indicator Dots.png"
+                                                       Width="35"
+                                                       Stretch="Uniform" Margin="15,0,10,0"/>
+                                        <StackPanel Orientation="Vertical" >
+                                            <Label Content="2" FontWeight="Bold" FontSize="22" Foreground="{StaticResource WhiteTextBrush}" Margin="0,5,0,0"/>
+                                            <Label Content="Attention" FontSize="12" Foreground="{StaticResource WhiteTextBrush}"  Margin="0,-6,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource RedBorderStyle}" Margin="7,0,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="/Resources/Images/Warning Triangle.png"
+                                                       Width="45"
+                                                       Stretch="Uniform" Margin="15,0,10,0"/>
+                                        <StackPanel Orientation="Vertical" >
+                                            <Label Content="2" FontWeight="Bold" FontSize="22" Foreground="{StaticResource WhiteTextBrush}" Margin="0,5,0,0"/>
+                                            <Label Content="Emergency" FontSize="12" Foreground="{StaticResource WhiteTextBrush}"  Margin="0,-6,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource BlueBorderStyle}" Margin="7,0,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="/Resources/Images/Walking Person Icon.png"
+                                                       Width="45"
+                                                       Stretch="Uniform" Margin="15,0,10,0"/>
+                                        <StackPanel Orientation="Vertical" >
+                                            <Label Content="18" FontWeight="Bold" FontSize="22" Foreground="{StaticResource WhiteTextBrush}" Margin="0,5,0,0"/>
+                                            <Label Content="Patients in Bed" FontSize="12" Foreground="{StaticResource WhiteTextBrush}"  Margin="0,-6,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource BlueBorderStyle}" Margin="7,0,0,0" Width="210">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="/Resources/Images/Exit Door Icon.png"
+                                                       Width="45"
+                                                       Stretch="Uniform" Margin="15,0,10,0"/>
+                                        <StackPanel Orientation="Vertical" >
+                                            <Label Content="6" FontWeight="Bold" FontSize="22" Foreground="{StaticResource WhiteTextBrush}" Margin="0,5,0,0"/>
+                                            <Label Content="Patients Out of Bed" FontSize="12" Foreground="{StaticResource WhiteTextBrush}"  Margin="0,-6,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <Grid Grid.Row="1" HorizontalAlignment="Left" >
+                                <Grid.ColumnDefinitions >
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition x:Name="DetailsColumn" Width="650"/>
+                                </Grid.ColumnDefinitions>
+                                <!--<Button Margin="-20 -40 0 0 " Height="100" Width="100" VerticalAlignment="Top" Click="Button_Click"/>-->
+                                <Border Name="leftPanel" Style="{StaticResource BlueBorderStyle}" Margin="20,20,0,0" Width="850" Height="770">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="auto"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
+                                        <StackPanel Orientation="Horizontal" Background="#0B192A">
+                                            <Label Content="Room Status Overview" FontWeight="Bold" Foreground="{StaticResource WhiteTextBrush}" FontSize="20" Margin="10,15,0,0"/>
+                                            <Border 
+                                                CornerRadius="12"
+                                                Padding="10"
+                                                VerticalAlignment="Center"
+                                                Margin="8">
+                                                <DockPanel LastChildFill="False">
+
+
+                                                    <!-- Filter buttons -->
+                                                    <StackPanel Orientation="Horizontal"
+                                                       VerticalAlignment="Center">
+                                                        <RadioButton Content="All Rooms (24)"
+                                                         GroupName="RoomFilters"
+                                                         IsChecked="True"
+                                                         Style="{StaticResource FilterButtonStyle}"/>
+                                                        <RadioButton Content="Normal (20)"
+                                                         GroupName="RoomFilters"
+                                                         Style="{StaticResource FilterButtonStyle}"/>
+
+                                                        <RadioButton Content="Attention (2)"
+                                                         GroupName="RoomFilters"
+                                                         Style="{StaticResource FilterButtonStyle}"/>
+
+                                                        <RadioButton Content="Emergency (2)"
+                                                         GroupName="RoomFilters"
+                                                         Style="{StaticResource FilterButtonStyle}"/>
+                                                        <!-- Floor selection -->
+                                                        <ComboBox Style="{StaticResource FloorComboStyle}"
+                                                      ItemContainerStyle="{StaticResource FloorItemStyle}"
+                                                      SelectedIndex="0" Margin="12,0,0,0">
+                                                            <ComboBoxItem Content="Floor 1"/>
+                                                            <ComboBoxItem Content="Floor 2"/>
+                                                            <ComboBoxItem Content="Floor 3"/>
+                                                            <ComboBoxItem Content="Floor 4"/>
+                                                        </ComboBox>
+                                                    </StackPanel>
+
+                                                </DockPanel>
+                                            </Border>
+                                        </StackPanel>
+
+                                        <ScrollViewer Grid.Row="1"
+                                    Style="{StaticResource CustomScrollViewerStyle}"
+                                    VerticalScrollBarVisibility="Auto"
+                                    HorizontalScrollBarVisibility="Disabled"
+                                    Background="Transparent">
+
+                                            <ItemsControl
+                                                ItemsSource="{Binding Rooms.ObservableList}"
+                                                ItemTemplate="{StaticResource RoomCardTemplate}">
+
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Columns="4"/>
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+
+                                            </ItemsControl>
+
+                                        </ScrollViewer>
+
+                                    </Grid>
+                                </Border>
+
+                                <Border x:Name="RoomDetailsPanel"
+                                    Grid.Column="1"
+                                    Background="#081522"
+                                    BorderBrush="#FF3855"
+                                    BorderThickness="1.5"
+                                    CornerRadius="10"
+                                    Padding="14"
+                                    Visibility="Visible"
+                                         Margin="20,20,0,0" Width="610" Height="770">
+
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
+
+                                        <!-- HEADER -->
+                                        <Grid Grid.Row="0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <TextBlock Grid.Column="0"
+                                               Text="Room 1005"
+                                               Foreground="#F2F6FC"
+                                               FontSize="20"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center"
+                                               Margin="8,0,14,0"/>
+
+                                            <!-- EMERGENCY BADGE -->
+                                            <Border Grid.Column="1"
+                                                Background="#351923"
+                                                BorderBrush="#FF3855"
+                                                BorderThickness="1"
+                                                CornerRadius="15"
+                                                Padding="12,5"
+                                                VerticalAlignment="Center">
+
+                                                <TextBlock Text="EMERGENCY - Fall Risk"
+                                                   Foreground="#FF6478"
+                                                   FontSize="11"
+                                                   FontWeight="SemiBold"/>
+                                            </Border>
+
+                                            <Button Grid.Column="3"
+                                            Content="View History   →"
+                                            Background="#101E2D"
+                                            Foreground="#DCE6F2"
+                                            BorderBrush="#34465A"
+                                            BorderThickness="1"
+                                            Padding="14,7"
+                                            Margin="5,0,12,0"
+                                            Cursor="Hand"/>
+
+                                            <!-- CLOSE BUTTON -->
+                                            <Button Grid.Column="4"
+                                            Content="×"
+                                            Width="30"
+                                            Height="30"
+                                            FontSize="22"
+                                            Foreground="#B8C7D9"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Cursor="Hand"
+                                            Click="CloseRoomDetails_Click"/>
+
+                                        </Grid>
+
+                                        <!-- TABS -->
+                                        <Border Grid.Row="1"
+                BorderBrush="#26394B"
+                BorderThickness="0,0,0,1"
+                Margin="0,12,0,0">
+
+                                            <Grid Margin="5,0,5,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <TextBlock Grid.Column="0"
+                           Text="▣   Live View"
+                           Foreground="#45B7FF"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Center"/>
+
+                                                <TextBlock Grid.Column="1"
+                           Text="⚑   Patient Data"
+                           Foreground="#B8C7D9"
+                           FontSize="12"
+                           HorizontalAlignment="Center"/>
+
+                                                <TextBlock Grid.Column="2"
+                           Text="▤   Events"
+                           Foreground="#B8C7D9"
+                           FontSize="12"
+                           HorizontalAlignment="Center"/>
+
+                                                <TextBlock Grid.Column="3"
+                           Text="▣   Camera View"
+                           Foreground="#B8C7D9"
+                           FontSize="12"
+                           HorizontalAlignment="Center"/>
+
+                                            </Grid>
+                                        </Border>
+
+                                        <!-- CONTENT -->
+                                        <Grid Grid.Row="2"
+              Margin="0,12,0,0">
+
+                                            <!-- Put your Live View content here -->
+                                            <TextBlock Text="Room monitoring content"
+                       Foreground="#DCE6F2"
+                       FontSize="14"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"/>
+
+                                        </Grid>
+
+                                    </Grid>
+
+                                </Border>
+
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                </Grid>
+            </TabItem>
+
+            <!-- Rooms Tab -->
+            <TabItem Header="Events">
+                <Grid Margin="30 0 0 0">
+                    <StackPanel Orientation="Vertical">
+                        <Border Style="{StaticResource BlueBorderStyle}" Margin="20,20,0,0" Width="1430" Height="80">
+                            <Label Content="Events History" FontWeight="Bold" Foreground="{StaticResource WhiteTextBrush}" FontSize="20" Margin="10,8,0,10"/>
+                        </Border>
+
+                        <Border Style="{StaticResource BlueBorderStyle}" Margin="20,-20,0,0" Width="1430" Height="800" Background="{StaticResource MidnightNavyBrush}">
+                            <StackPanel Orientation="Vertical">
+                                <ListView ItemsSource="{Binding Events.ObservableList}"  Style="{StaticResource EventsListViewStyle}" ItemContainerStyle="{StaticResource EventsRowStyle}">
+                            <ListView.View>
+                                <GridView AllowsColumnReorder="False" ColumnHeaderContainerStyle="{DynamicResource GridHeaderStyle}" >
+                                     <GridViewColumn Header="Time"  Width="300" CellTemplate="{StaticResource EventsTimeTemplate}"/>
+                                    <GridViewColumn Header="Room"  Width="100" CellTemplate="{StaticResource EventsRoomTemplate}"/>
+                                    <GridViewColumn Header="Event"  Width="350" CellTemplate="{StaticResource EventsEventTemplate}" />
+                                    <GridViewColumn Header="Details" DisplayMemberBinding="{Binding Details}" Width="500" />
+                                    <GridViewColumn Header="Status" Width="300" CellTemplate="{StaticResource EventsStatusTemplate}"/>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                        </StackPanel>
+                    </Border>
+
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- Security Tab -->
+            <TabItem Header="Security">
+                <Grid Margin="25">
+                </Grid>
+            </TabItem>
+
+
+
+            <!-- Sensors Status Tab -->
+            <TabItem Header="Sensors Status">
+                <Grid Margin="25">
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid></Window>

@@ -1,0 +1,43 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="Resources\Images\Attention Indicator Dots.png" />
+    <None Remove="Resources\Images\Exit Door Icon.png" />
+    <None Remove="Resources\Images\Glossy Blue Sleeping Bed Icon.png" />
+    <None Remove="Resources\Images\Green Status Indicator.png" />
+    <None Remove="Resources\Images\Room.png" />
+    <None Remove="Resources\Images\Walking Person Icon.png" />
+    <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
+    <PackageReference Include="Refractored.MvvmHelpers" Version="1.6.2" />
+	  <None Remove="Resources\Images\Warning Triangle.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\Images\Attention Indicator Dots.png" />
+    <Resource Include="Resources\Images\Exit Door Icon.png" />
+    <Resource Include="Resources\Images\Glossy Blue Sleeping Bed Icon.png" />
+    <Resource Include="Resources\Images\Green Status Indicator.png" />
+    <Resource Include="Resources\Images\Room.png" />
+    <Resource Include="Resources\Images\Walking Person Icon.png" />
+    <Resource Include="Resources\Images\Warning Triangle.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Model\Managers\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="ObservableCollectionModified">
+      <HintPath>Resources\DLLs\ObservableCollectionModified.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+</Project>
