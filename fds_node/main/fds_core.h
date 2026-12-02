@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "config.h"
+#include "person.h"
 #include "rd03d.h"
 
 namespace fds {
@@ -33,9 +34,6 @@ struct Box {
     return sqrtf(dx * dx + dz * dz);
   }
 };
-
-// Distance (m) on the floor plan from the radar to a point in twin coordinates.
-inline float distanceFromRadar(Vec2 p) { return hypotf(p.x - RADAR_POS_X, p.z - RADAR_POS_Z); }
 
 enum class PState : uint8_t { Walking, Still, OnCouch, FallSuspected, Fallen };
 // Same names/order as the dashboard's  enum Status { InBed, LeftBed, FallRisk }
@@ -109,16 +107,15 @@ class Core {
       snprintf(chairZoneNames_[i], sizeof chairZoneNames_[i], "%s_zone", chairNames_[i]);
     }
     setMaxPeople(MAX_PEOPLE);
-    float yaw = RADAR_YAW_DEG * (float)M_PI / 180.0f;
-    fwd_ = {cosf(yaw), sinf(yaw)};
-    lat_ = {-sinf(yaw), cosf(yaw)};
-    if (RADAR_FLIP_X) lat_ = {-lat_.x, -lat_.z};
+    setRadarPose(RADAR_POS_X, RADAR_POS_Z, RADAR_YAW_DEG, RADAR_FLIP_X);
+    watch_.confirm = FALL_CONFIRM_MS / 1000.0;
   }
 
   // ---------------------------------------------------------------- settings
   void setMaxPeople(int n) {
     if (n < 1) n = 1;
     if (n > MAX_TRACKS) n = MAX_TRACKS;
+    if (n != maxPeople_) { follower_.reset(); watch_.clear(); speed_ = person::Speed(); }
     maxPeople_ = n;
     // drop tracks beyond the new limit (keep the oldest ones)
     int kept = 0;
@@ -132,14 +129,53 @@ class Core {
   void resetOffset() { offset_ = {0, 0}; offsetDirty_ = true; }
   bool takeOffsetDirty() { bool d = offsetDirty_; offsetDirty_ = false; return d; }
 
+  // Where the radar is (twin metres), which way it faces, and whether left/right are swapped.
+  // Can be changed while running; forgets the person, because old positions no longer fit.
+  bool setRadarPose(float x, float z, float yawDeg, bool flip) {
+    if (!(x >= -0.5f && x <= ROOM_WIDTH_X + 0.5f && z >= -0.5f && z <= ROOM_LENGTH_Z + 0.5f) || !isfinite(yawDeg)) return false;
+    radarPos_ = {x, z};
+    yawDeg_ = fmodf(fmodf(yawDeg, 360.0f) + 360.0f, 360.0f);
+    flip_ = flip;
+    float yaw = yawDeg_ * (float)M_PI / 180.0f;
+    fwd_ = {cosf(yaw), sinf(yaw)};
+    lat_ = {-sinf(yaw), cosf(yaw)};
+    if (flip_) lat_ = {-lat_.x, -lat_.z};
+    for (auto &t : tracks_) t.active = false;
+    follower_.reset();
+    watch_.clear();
+    speed_ = person::Speed();
+    Vec2 door = roomToRadar({EXIT_X, EXIT_Z});
+    watch_.doorX = door.x; watch_.doorY = door.z; watch_.doorR = EXIT_R;
+    return true;
+  }
+  Vec2 radarPos() const { return radarPos_; }
+  float radarYaw() const { return yawDeg_; }
+  bool radarFlip() const { return flip_; }
+
+  // Distance (m) on the floor plan from the radar to a point in twin coordinates.
+  float distanceFromRadar(Vec2 p) const { return hypotf(p.x - radarPos_.x, p.z - radarPos_.z); }
+
   // Radar -> twin coordinates (before the couch calibration offset).
   Vec2 radarToRoom(int16_t x_mm, int16_t y_mm) const {
     float rx = x_mm / 1000.0f, ry = y_mm / 1000.0f;
-    return {RADAR_POS_X + fwd_.x * ry + lat_.x * rx, RADAR_POS_Z + fwd_.z * ry + lat_.z * rx};
+    return {radarPos_.x + fwd_.x * ry + lat_.x * rx, radarPos_.z + fwd_.z * ry + lat_.z * rx};
   }
+
+  // Twin -> radar frame (x = right, z = ahead), the inverse of radarToRoom.
+  Vec2 roomToRadar(Vec2 p) const {
+    float dx = p.x - radarPos_.x, dz = p.z - radarPos_.z;
+    return {dx * lat_.x + dz * lat_.z, dx * fwd_.x + dz * fwd_.z};
+  }
+
+  // one-person mode, for the dashboards
+  float checkLeft(uint32_t now) const { return maxPeople_ == 1 ? (float)watch_.checkLeft(now / 1000.0) : 0; }
+  const char *fallReason() const { return watch_.reason; }
+  int machineTargets() const { return follower_.nMachine; }
+  int frozenTargets() const { return follower_.nFrozen; }
 
   // ------------------------------------------------------------------ inputs
   void onRadarFrame(const rd03d::Frame &f, uint32_t now) {
+    if (maxPeople_ == 1) { onePerson(f, now); return; }
     Vec2 meas[MAX_TRACKS];
     Vec2 raws[MAX_TRACKS];
     int n = 0;
@@ -205,6 +241,7 @@ class Core {
   // Call every ~50-100 ms even when the radar is silent.
   void tick(uint32_t now) {
     for (auto &t : tracks_) {
+      if (maxPeople_ == 1) break;  // person.h decides
       if (!t.active) continue;
       if (now - t.lastSeenMs > 400) {  // lost: let the fall timers run
         t.seenThisFrame = false;
@@ -221,6 +258,7 @@ class Core {
   }
 
   void ackFall() {
+    if (maxPeople_ == 1) { watch_.clear(); follower_.reset(); }
     for (auto &t : tracks_)
       if (t.active && (t.state == PState::Fallen || t.state == PState::FallSuspected)) {
         bool wasFallen = t.state == PState::Fallen;
@@ -286,9 +324,10 @@ class Core {
       len += snprintf(buf + len, n - len,
                       "%s{\"id\":%u,\"x\":%.3f,\"z\":%.3f,\"dist\":%.2f,\"vx\":%.2f,\"vz\":%.2f,\"speed\":%.2f,"
                       "\"jerk\":%.1f,\"peak_jerk\":%.1f,\"jerk_ratio\":%.1f,\"state\":\"%s\",\"zone\":\"%s\","
-                      "\"seen\":%s,\"src\":\"radar\"}",
+                      "\"seen\":%s,\"src\":\"radar\",\"check_s\":%.1f}",
                       first ? "" : ",", t.id, p.x, p.z, distanceFromRadar(p), t.vx, t.vz, t.speed(), t.jerk,
-                      t.peakJerk, t.jerkRatio(), stateName(t.state), zoneOf(p), t.lost(now) ? "false" : "true");
+                      t.peakJerk, t.jerkRatio(), stateName(t.state), zoneOf(p), t.lost(now) ? "false" : "true",
+                      t.state == PState::FallSuspected ? checkLeft(now) : 0.0f);
       first = false;
     }
     if (couchOccupied_ && !couchPersonShown && len < (int)n) {
@@ -313,8 +352,8 @@ class Core {
       len += snprintf(buf + len, n - len,
                       "],\"couch\":{\"kg\":%.1f,\"occupied\":%s},\"offset\":{\"x\":%.3f,\"z\":%.3f},"
                       "\"radar\":{\"x\":%.3f,\"z\":%.3f,\"yaw\":%.1f,\"flip_x\":%d}}",
-                      couchKg_, couchOccupied_ ? "true" : "false", offset_.x, offset_.z, RADAR_POS_X, RADAR_POS_Z,
-                      RADAR_YAW_DEG, RADAR_FLIP_X);
+                      couchKg_, couchOccupied_ ? "true" : "false", offset_.x, offset_.z, radarPos_.x, radarPos_.z,
+                      yawDeg_, flip_ ? 1 : 0);
     return len;
   }
 
@@ -347,6 +386,87 @@ class Core {
   }
 
  private:
+  // ------------------------------------------------------- one-person mode
+  void onePerson(const rd03d::Frame &f, uint32_t now) {
+    lastFrameMs_ = now;
+    double t = now / 1000.0;
+    std::vector<person::Meas> pts;
+    for (int i = 0; i < rd03d::MAX_TARGETS; i++) {
+      if (!f.t[i].present) continue;
+      Vec2 r = radarToRoom(f.t[i].x_mm, f.t[i].y_mm);
+      Vec2 p = {r.x + offset_.x, r.z + offset_.z};
+      if (p.x < -ROOM_MARGIN || p.x > ROOM_WIDTH_X + ROOM_MARGIN || p.z < -ROOM_MARGIN ||
+          p.z > ROOM_LENGTH_Z + ROOM_MARGIN)
+        continue;  // outside the walls
+      p.x = fminf(fmaxf(p.x, 0.0f), ROOM_WIDTH_X);
+      p.z = fminf(fmaxf(p.z, 0.0f), ROOM_LENGTH_Z);
+      Vec2 q = roomToRadar(p);
+      pts.push_back({q.x, q.z, f.t[i].speed_cms / 100.0});
+    }
+    follower_.update(pts, t);
+    bool live = follower_.how == person::How::Live;
+    speed_.update(live, follower_.x, follower_.y, t);
+    person::FState before = watch_.state;
+    person::FState st = watch_.update(live, follower_.x, follower_.y, t, follower_.machines, follower_.hasRaw, follower_.raw);
+
+    Track &k = tracks_[0];
+    tracks_[1].active = tracks_[2].active = false;
+    bool show = st != person::FState::None && st != person::FState::Left && st != person::FState::Away;
+    if (!show) {
+      if (k.active && st == person::FState::Left) pushEvent("person_left_room", "Person left through the door", false, k.id, k.pos());
+      k.active = false;
+      calibrate(now);
+      return;
+    }
+    if (!k.active) {
+      k = Track();
+      k.active = true;
+      k.id = nextId_++;
+      if (nextId_ == 0) nextId_ = 1;
+      k.createdMs = k.lastSeenMs = now;
+    }
+    person::Pt q = st == person::FState::Fall ? watch_.fallPos : watch_.pos;
+    Vec2 p = {radarPos_.x + fwd_.x * (float)q.y + lat_.x * (float)q.x, radarPos_.z + fwd_.z * (float)q.y + lat_.z * (float)q.x};
+    float vx = 0, vz = 0;
+    if (live) {
+      vx = fwd_.x * (float)speed_.vy + lat_.x * (float)speed_.vx;
+      vz = fwd_.z * (float)speed_.vy + lat_.z * (float)speed_.vx;
+      k.lastSeenMs = now;
+    }
+    float dt = fmaxf((now - k.lastUpdateMs) / 1000.0f, 0.05f);
+    float ax = k.ax + 0.3f * ((vx - k.vx) / dt - k.ax), az = k.az + 0.3f * ((vz - k.vz) / dt - k.az);
+    k.jerk += JERK_SMOOTHING * (hypotf(ax - k.ax, az - k.az) / dt - k.jerk);
+    k.peakJerk = fmaxf(k.peakJerk * 0.85f, k.jerk);
+    k.x = p.x; k.z = p.z; k.vx = vx; k.vz = vz; k.ax = ax; k.az = az;
+    k.raw = {p.x - offset_.x, p.z - offset_.z};
+    k.lastUpdateMs = now;
+    k.seenThisFrame = live;
+
+    if (couchOccupied_ && st != person::FState::Walking && couch_.distanceTo(p) < 0.6f) {
+      watch_.calm();               // the couch weight says the person is on it
+      k.state = PState::OnCouch;
+    } else {
+      switch (st) {
+        case person::FState::Walking: k.state = PState::Walking; break;
+        case person::FState::Checking:
+          if (before != st) suspicions_++;
+          k.state = PState::FallSuspected;
+          break;
+        case person::FState::Fall:
+          if (before != st) {
+            k.state = PState::Fallen;
+            char d[sizeof(Event::details) + 40];
+            snprintf(d, sizeof d, "%s (%s)", watch_.reason, where(p));
+            pushEvent("fall", d, true, k.id, p);
+          }
+          k.state = PState::Fallen;
+          break;
+        default: k.state = PState::Still;
+      }
+    }
+    if (k.state != PState::Fallen) calibrate(now);
+  }
+
   // ------------------------------------------------------------ association
   void associate(const Vec2 *meas, const Vec2 *raws, int n, uint32_t now) {
     bool used[MAX_TRACKS] = {false, false, false};
@@ -566,6 +686,7 @@ class Core {
     bedWatchFallen_ = false;
     bedWatchStartMs_ = now;
     // a radar track already next to the couch is the person who came off it
+    if (maxPeople_ == 1) return;  // checkBedWatch looks for the person
     Track *best = nullptr;
     float bd = 1.2f;
     for (auto &t : tracks_) {
@@ -586,6 +707,7 @@ class Core {
   void checkBedWatch(uint32_t now) {
     // nobody seen moving away within the confirm time: probably lying beside the couch
     if (bedWatchFallen_) return;
+    if (maxPeople_ == 1 && follower_.how == person::How::Live) { bedWatch_ = false; return; }  // seen moving: up and about
     if (now - bedWatchStartMs_ >= FALL_CONFIRM_MS) {
       bedWatchFallen_ = true;
       bedWatch_ = false;
@@ -621,10 +743,16 @@ class Core {
     evCount_++;
   }
 
+  person::Follower follower_;
+  person::FallWatch watch_;
+  person::Speed speed_;
   Track tracks_[MAX_TRACKS];
   int maxPeople_ = MAX_PEOPLE;
   uint8_t nextId_ = 1;
   Vec2 fwd_{1, 0}, lat_{0, 1};
+  Vec2 radarPos_{RADAR_POS_X, RADAR_POS_Z};
+  float yawDeg_ = RADAR_YAW_DEG;
+  bool flip_ = RADAR_FLIP_X;
   Vec2 offset_{0, 0};
   bool offsetDirty_ = false;
   Box couch_, door_, chairs_[CHAIR_COUNT];

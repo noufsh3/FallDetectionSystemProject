@@ -1,6 +1,7 @@
 ﻿using FallDetectionSystem.Model;
 using FallDetectionSystem.ViewModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -95,6 +96,54 @@ namespace FallDetectionSystem
         private void ShowLiveRoom_Click(object sender, RoutedEventArgs e) => OpenRoomDetails(MainWindowVM.LiveRoom);
 
         private async void AckFall_Click(object sender, RoutedEventArgs e) => await MainWindowVM.SendCommandAsync("ack");
+
+        // ---------------------------------------------------------------- radar position
+
+        private void RadarEditor_Expanded(object sender, RoutedEventArgs e)
+        {
+            if (MainWindowVM.RadarPose is { } pose)
+            {
+                SetRadarBoxes(pose.X, pose.Z, pose.YawDegrees);
+                RadarFlip.IsChecked = pose.FlipX;
+                RadarMsg.Text = "";
+            }
+            else
+            {
+                RadarMsg.Text = "No position from the node yet.";
+            }
+        }
+
+        private void SetRadarBoxes(double x, double z, double yaw)
+        {
+            RadarX.Text = x.ToString("0.00", CultureInfo.InvariantCulture);
+            RadarZ.Text = z.ToString("0.00", CultureInfo.InvariantCulture);
+            RadarYaw.Text = yaw.ToString("0", CultureInfo.InvariantCulture);
+        }
+
+        private void RadarPreset_Click(object sender, RoutedEventArgs e)
+        {
+            var v = ((string)((FrameworkElement)sender).Tag).Split(' ');
+            SetRadarBoxes(double.Parse(v[0], CultureInfo.InvariantCulture), double.Parse(v[1], CultureInfo.InvariantCulture),
+                double.Parse(v[2], CultureInfo.InvariantCulture));
+            RadarMsg.Text = "Press Save radar position to use it.";
+        }
+
+        private async void RadarSave_Click(object sender, RoutedEventArgs e)
+        {
+            static bool Read(string text, out double v) =>
+                double.TryParse(text.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v);
+            if (!Read(RadarX.Text, out var x) || !Read(RadarZ.Text, out var z) || !Read(RadarYaw.Text, out var yaw) ||
+                x < -0.5 || x > 3.41 || z < -0.5 || z > 4.05)
+            {
+                RadarMsg.Text = "Use x 0 to 2.91, z 0 to 3.55, and facing 0 to 360.";
+                return;
+            }
+            var command = string.Format(CultureInfo.InvariantCulture, "radar {0:0.000} {1:0.000} {2:0.0} {3}", x, z, yaw,
+                RadarFlip.IsChecked == true ? 1 : 0);
+            RadarMsg.Text = await MainWindowVM.SendCommandAsync(command)
+                ? "Sent. The radar moves in the twin when the node confirms."
+                : "Not connected to the broker.";
+        }
 
         private void Link_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
         {

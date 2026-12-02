@@ -24,21 +24,40 @@ input{font:inherit;width:80px;padding:6px 8px;color:var(--fg);background:var(--b
 .cell{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px}
 .cell .v{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}.cell p{margin:2px 0 8px;color:var(--dim);font-variant-numeric:tabular-nums}
 #cnote{color:var(--dim);margin:16px 0 0}
+#status.check{background:#8a5a00;color:#fff;font-size:22px;font-weight:700}
+#status.fall{background:#b3261e;color:#fff;font-size:24px;font-weight:700}
+#fo{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(110,10,10,.94);color:#fff;text-align:center;padding:16px;animation:foBg 1s ease-in-out infinite alternate}
+#fo[hidden]{display:none}
+#fo h2{font-size:clamp(38px,9vw,104px);margin:0;letter-spacing:.02em;animation:foText 1s ease-in-out infinite alternate}
+#fo p{font-size:20px;margin:0}
+#fo button{background:#fff;color:#7a0d0d;font-size:20px;font-weight:700;padding:12px 26px;border:0}
+#fo .man{transform-origin:70px 190px;animation:foMan 2.4s cubic-bezier(.6,0,.9,.4) infinite}
+#fo .hit{transform-origin:130px 196px;animation:foHit 2.4s linear infinite}
+@keyframes foBg{from{background:rgba(96,8,8,.95)}to{background:rgba(190,24,24,.95)}}
+@keyframes foText{from{transform:scale(.97)}to{transform:scale(1.04)}}
+@keyframes foMan{0%,18%{transform:rotate(0)}42%,92%{transform:rotate(86deg)}100%{transform:rotate(0)}}
+@keyframes foHit{0%,40%{opacity:0;transform:scale(.4)}46%{opacity:1;transform:scale(1)}62%,100%{opacity:0;transform:scale(1.3)}}
+@media(prefers-reduced-motion:reduce){#fo,#fo *{animation:none!important}#fo .man{transform:rotate(86deg)}}
 #msg{color:var(--dim);min-height:1.5em;margin:8px 0 0}
 .p{border-bottom:1px solid var(--line);padding:10px 0;font-variant-numeric:tabular-nums}
 .p b{display:block}.p span{color:var(--dim)}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-variant-numeric:tabular-nums}dt{color:var(--dim)}dd{margin:0;text-align:right}
 @media(max-width:800px){main,.wgrid{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
+<div id="fo" role="alertdialog" aria-labelledby="foh" hidden>
+<svg width="290" height="215" viewBox="0 0 290 215" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 203H280" stroke-width="5"/><g class="man"><circle cx="70" cy="40" r="20" fill="#fff" stroke="none"/><path d="M70 64V128M70 82L44 112M70 82L100 106M70 128L54 190M70 128L88 190"/></g><g class="hit" stroke="#ffd54a" stroke-width="7"><path d="M150 178L142 158M186 172V150M222 178L232 158"/></g></svg>
+<h2 id="foh">FALL DETECTED!!</h2><p id="fow"></p><p id="fot"></p><button id="foa">Acknowledge</button></div>
 <header><h1>Sensor Test</h1>
 <button id="live" aria-pressed="true">Live</button><button id="demo" aria-pressed="false">Demo</button>
-<button id="flip" aria-pressed="false">Flip left/right</button><button id="range">Range: 4 m</button></header>
+<button id="flip" aria-pressed="false">Flip left/right</button><button id="range">Range: 4 m</button><button id="smooth" aria-pressed="true">One person</button></header>
 <section id="weight"><h2>Weight sensor (HX711)</h2><div id="wst" class="st" role="status">Connecting to the board…</div>
 <div class="wgrid"><div><canvas id="wg" role="img" aria-label="Weight reading over the last 30 seconds"></canvas></div><aside><b>All cells combined</b><div class="big" id="kg">–</div><div id="kgn" style="color:var(--dim)"></div><dl><dt>Change since zero</dt><dd id="chg">–</dd><dt>Raw reading</dt><dd id="raw">–</dd><dt>Wobble (last 3 s)</dt><dd id="wob">–</dd><dt>Last reading</dt><dd id="age">–</dd></dl></aside></div>
 <div class="row"><button id="zero">Set to zero</button><label for="ckg">Known weight (kg)</label><input id="ckg" type="number" min="0.1" step="0.1"><button id="cal">Calibrate</button></div><p id="msg" aria-live="polite"></p><p id="cnote"></p><div class="cells" id="cells"></div></section>
 <h2>Radar (RD-03D)</h2><div id="status" role="status">Connecting to the board…</div>
+<div class="row" id="fallrow" hidden style="margin:0 0 14px"><button id="ack">Acknowledge / clear person</button><button id="door">I am at the door now</button><label for="cs">Alarm after (s)</label><input id="cs" type="number" min="2" max="120" step="1"><button id="csb">Save</button><button id="fop">Preview fall screen</button><span id="fmsg" style="color:var(--dim)" aria-live="polite"></span></div>
 <main><canvas id="cv"></canvas><aside><div id="people"></div>
-<dl><dt>Frames / second</dt><dd id="fps">–</dd><dt>Good frames</dt><dd id="good">–</dd><dt>Bad frames</dt><dd id="bad">–</dd><dt>Bytes received</dt><dd id="bytes">–</dd></dl></aside></main>
+<div class="row"><label for="tm">True distance (m)</label><input id="tm" type="number" min="0.3" step="0.1"><button id="tb">Check for 10 s</button><button id="cal2" hidden>Calibrate radar</button><button id="calx" hidden>Remove calibration</button><button id="ign" hidden>Ignore this spot</button><button id="ignx" hidden>Clear ignored spots</button></div><div class="row" id="roomrow" hidden><label for="rd">Room ahead (m)</label><input id="rd" type="number" min="1" max="8" step="0.05"><label for="rw">Room width (m)</label><input id="rw" type="number" min="1" max="12" step="0.05"><label for="rl">Radar to its left wall (m)</label><input id="rl" type="number" min="0" step="0.05"><button id="rs">Save room</button></div><p id="rmsg" style="color:var(--dim)" aria-live="polite"></p><p id="calm" style="color:var(--dim)" aria-live="polite"></p><p id="tr" style="color:var(--dim)" aria-live="polite">Stand alone in front of the radar.</p>
+<p style="margin:12px 0 2px"><b>Fall history</b></p><p id="flog" style="white-space:pre-line;color:var(--dim);margin:0 0 12px"></p><dl><dt>Average jump, before</dt><dd id="jr">–</dd><dt>Average jump, after</dt><dd id="jf">–</dd><dt>Frames / second</dt><dd id="fps">–</dd><dt>Good frames</dt><dd id="good">–</dd><dt>Bad frames</dt><dd id="bad">–</dd><dt>Bytes received</dt><dd id="bytes">–</dd></dl></aside></main>
 <script>
 const $ = id => document.getElementById(id), cv = $('cv'), g = cv.getContext('2d');
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -153,6 +172,7 @@ function setMode(d) {
   demo = d;
   $('live').setAttribute('aria-pressed', !d);
   $('demo').setAttribute('aria-pressed', d);
+  resetTrack(); check = null;
   show([], null); clearTrails();
   status(d ? 'DEMO. These people are simulated, not from your radar.' : 'Connecting to the board…', false);
 }
@@ -161,6 +181,108 @@ $('demo').onclick = () => setMode(true);
 $('flip').onclick = () => { flip = !flip; $('flip').setAttribute('aria-pressed', flip); };
 $('range').onclick = () => { range = range === 4 ? 8 : range === 8 ? 2 : 4; $('range').textContent = 'Range: ' + range + ' m'; };
 
+// ---- one-person tracker
+// A far jump must be seen 5 times in a row before it is believed. Small moves are smoothed.
+let smooth = true, check = null, usb = false;
+const med = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+//TRACK-BEGIN
+function makeTracker() {
+  let st = null, far = [], hist = [], seen = 0;
+  const mid = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
+  return (ts, t) => {
+    const on = ts.filter(q => q.present);
+    if (!on.length) {
+      if (st && t - seen > 2000) { st = null; far = []; hist = []; }
+      return st ? { ...st, held: true } : null;
+    }
+    const gap = q => st ? Math.hypot(q.x - st.x, q.y - st.y) : 0;
+    const c = on.reduce((a, b) => gap(b) < gap(a) ? b : a);
+    seen = t;
+    if (!st) { st = { x: c.x, y: c.y, v: c.v }; hist = [c]; return st; }
+    if (gap(c) > 700) {
+      if (far.length && Math.hypot(c.x - far[far.length - 1].x, c.y - far[far.length - 1].y) > 600) far = [];
+      far.push(c);
+      if (far.length < 5) return { ...st, held: true };
+      hist = far; far = [];
+    } else { far = []; hist.push(c); if (hist.length > 7) hist.shift(); }
+    const mx = mid(hist.map(q => q.x)), my = mid(hist.map(q => q.y)), d = Math.hypot(mx - st.x, my - st.y);
+    const k = d < 150 ? 0.12 : d < 400 ? 0.3 : 0.5;
+    st = { x: st.x + k * (mx - st.x), y: st.y + k * (my - st.y), v: c.v };
+    return st;
+  };
+}
+//TRACK-END
+let track = makeTracker(), lastGood = -1, lastOut = [];
+const resetTrack = () => { track = makeTracker(); lastGood = -1; lastOut = []; };
+$('smooth').onclick = () => { smooth = !smooth; $('smooth').setAttribute('aria-pressed', smooth); resetTrack(); clearTrails(); };
+function steady(ts, good) {
+  if (!smooth) return ts;
+  if (good !== lastGood) {            // use each radar message once
+    lastGood = good;
+    const o = track(ts, Date.now());
+    lastOut = o ? [{ present: true, x: o.x, y: o.y, v: o.v }] : [];
+  }
+  return lastOut;
+}
+$('tb').onclick = () => {
+  if (demo) { $('tr').textContent = 'Switch to Live first.'; return; }
+  if (!(parseFloat($('tm').value) > 0)) { $('tr').textContent = 'Type your true distance first.'; return; }
+  check = { d: [], want: parseFloat($('tm').value), end: Date.now() + 10000, many: false };
+};
+function runCheck(ts) {
+  if (!check) return;
+  const on = ts.filter(t => t.present);
+  if (on.length > 1) check.many = true;
+  if (on.length) check.d.push(Math.hypot(on[0].x, on[0].y) / 1000);
+  const left = Math.ceil((check.end - Date.now()) / 1000);
+  if (left > 0) { $('tr').textContent = 'Measuring… ' + left + ' s. Sway gently.'; return; }
+  const c = check; check = null;
+  if (c.d.length < 5) { $('tr').textContent = 'Not enough readings. Move a little and try again.'; return; }
+  const m = med(c.d);
+  $('tr').textContent = 'Radar says ' + m.toFixed(2) + ' m, true ' + c.want.toFixed(2) + ' m, error ' + (m - c.want > 0 ? '+' : '') + (m - c.want).toFixed(2) +
+    ' m. Readings ranged ' + Math.min(...c.d).toFixed(2) + ' to ' + Math.max(...c.d).toFixed(2) + ' m.' + (c.many ? ' More than one target was seen, so repeat this alone.' : '');
+}
+const calPost = b => fetch('/api/cal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
+  .then(q => { if (!q.ok) $('tr').textContent = 'The distance must be between 0.5 and 8 m.'; }).catch(() => { $('tr').textContent = 'The page lost its connection to the PC program.'; });
+$('cal2').onclick = () => {
+  const d = parseFloat($('tm').value);
+  if (!(d > 0)) { $('tr').textContent = 'Type your true distance first.'; return; }
+  calPost({ distance: d });
+};
+$('ign').onclick = () => calPost({ ignore: true });
+$('ignx').onclick = () => calPost({ clear_spots: true });
+let spots = [], room = null, fall = null;
+const fallPost = (b, good, bad) => fetch('/api/cal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
+  .then(q => { $('fmsg').textContent = q.ok ? good : bad; }).catch(() => { $('fmsg').textContent = 'The page lost its connection to the PC program.'; });
+$('ack').onclick = () => fallPost({ ack: true }, 'Cleared.', 'Could not clear.');
+let preview = false, falls = [];
+function fallScreen(on, why, ago) {
+  const f = $('fo');
+  if (on) { $('fow').textContent = why; $('fot').textContent = ago; }
+  if (f.hidden === on) { f.hidden = !on; if (on) $('foa').focus(); }
+}
+$('fop').onclick = () => { preview = true; fallScreen(true, 'PREVIEW ONLY. No real fall was detected.', ''); };
+$('foa').onclick = () => {
+  if (preview) { preview = false; fallScreen(false); return; }
+  fallPost({ ack: true }, 'Fall acknowledged.', 'Could not clear the fall.');
+};
+$('door').onclick = () => fallPost({ door_here: true }, 'Door saved.', 'Nobody is being followed, so the door was not changed.');
+$('csb').onclick = () => fallPost({ confirm: parseFloat($('cs').value) }, 'Saved.', 'Use 2 to 120 seconds.');
+$('rs').onclick = () => {
+  const b = { depth: parseFloat($('rd').value), width: parseFloat($('rw').value), left: parseFloat($('rl').value) };
+  fetch('/api/cal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: b }) })
+    .then(q => { $('rmsg').textContent = q.ok ? 'Room saved.' : 'Check the sizes. The left distance cannot be more than the width.'; })
+    .catch(() => { $('rmsg').textContent = 'The page lost its connection to the PC program.'; });
+};
+$('calx').onclick = () => calPost({ reset: true });
+function usbInfo(all) {
+  if (!room) { $('rd').value = all.room.depth; $('rw').value = all.room.width; $('rl').value = all.room.left; $('roomrow').hidden = false; }
+  room = all.room;
+  spots = all.spots; $('ign').hidden = all.radar.targets[0].how !== 'live'; $('ignx').hidden = !spots.length;
+  $('cal2').hidden = false; $('cal2').disabled = all.cal.busy; $('calx').hidden = !all.cal.on;
+  if ($('calm').textContent !== all.cal.message) $('calm').textContent = all.cal.message;
+  $('jr').textContent = (all.jump_raw * 100).toFixed(1) + ' cm'; $('jf').textContent = (all.jump_filtered * 100).toFixed(1) + ' cm';
+}
 function show(ts, r) {
   targets = ts;
   for (let i = 0; i < 3; i++) {
@@ -173,7 +295,7 @@ function show(ts, r) {
     const s = Math.abs(t.v);
     return `<div class="p"><b style="color:${COL[t.i]}">Target ${t.i + 1}: ${(Math.hypot(t.x, t.y) / 1000).toFixed(2)} m away</b>` +
       `<span>side ${((flip ? -t.x : t.x) / 1000).toFixed(2)} m, ahead ${(t.y / 1000).toFixed(2)} m<br>` +
-      `speed ${s === 248 || s === 256 ? 'not available' : (t.v / 100).toFixed(2) + ' m/s'}</span></div>`;
+      `${t.speed !== undefined ? 'walking speed ' + t.speed.toFixed(2) + ' m/s' : 'speed ' + (s === 248 || s === 256 ? 'not available' : (t.v / 100).toFixed(2) + ' m/s')}</span></div>`;
   }).join('') : '<div class="p"><b>No targets</b><span>Nothing to show right now.</span></div>';
   $('fps').textContent = r ? r.fps.toFixed(1) : '–';
   for (const k of ['good', 'bad', 'bytes']) $(k).textContent = r ? r[k] : '–';
@@ -185,21 +307,38 @@ async function poll() {
     if (!res.ok) throw 0;
     const all = await res.json(), r = all.radar;
     if (!r) throw 0;
-    weight(all.scale); cells(all.scale);
+    usb = all.mode === 'usb'; $('weight').hidden = usb;
+    if (!usb) { weight(all.scale); cells(all.scale); }
     if (!demo) {
       const fresh = r.age_ms < 2000;
       if (lastBytes >= 0 && r.bytes > lastBytes) lastMove = Date.now();
       lastBytes = r.bytes;
-      show(fresh ? r.targets : [], r);
-      if (fresh) status('Live. The radar is sending data.', true);
+      const now3 = fresh ? (usb ? all.raw : r.targets) : []; if (!fresh) resetTrack();
+      runCheck(now3); show(!fresh ? [] : usb ? (smooth ? r.targets : all.raw) : steady(now3, r.good), r);
+      if (usb) usbInfo(all);
+      if (fresh && usb) {
+        const m = r.targets[0], f = all.false;
+        const hid = (f.machine ? ' Hidden: ' + f.machine + ' machine-like target.' : '') + (f.frozen ? ' Hidden: ' + f.frozen + ' frozen target.' : '');
+const w = all.fall, st = { walking: 'Walking.', here: 'Here, not walking.', still: 'Standing still or lying still. Last movement ' + Math.round(w.still_s) + ' s ago.',
+          checking: 'Person stopped or disappeared. Checking for movement: ' + Math.ceil(w.left_s) + ' s', fall: 'POSSIBLE FALL, ' + w.fall_s + ' s ago. Check the patient.', left: 'The person left through the door.', away: 'The person walked out of the radar\'s view.', none: 'Nobody seen yet.' };
+        status(st[w.state] + (w.state === 'fall' ? '' : hid), w.state === 'walking' || w.state === 'here');
+        if (w.state === 'checking') $('status').className = 'check';
+        if (w.state === 'fall') { $('status').className = 'fall'; preview = false; }
+        if (!preview) fallScreen(w.state === 'fall', w.reason + '.', (w.pos ? 'Place: ' + w.pos[1].toFixed(1) + ' m ahead, ' + Math.abs(w.pos[0]).toFixed(1) + ' m to the ' + ((flip ? -w.pos[0] : w.pos[0]) < 0 ? 'left' : 'right') + '. ' : '') + w.fall_s + ' s ago. Check the patient now.');
+        falls = all.falls;
+        const ft = falls.length ? falls.map(q => q.time + '  ' + q.why + '.').join('\n') : 'No falls since the page program started.';
+        if ($('flog').textContent !== ft) $('flog').textContent = ft;
+        fall = w; if ($('fallrow').hidden) { $('fallrow').hidden = false; $('cs').value = w.confirm; }
+      }
+      else if (fresh) status('Live. The radar is sending data.', true);
       else if (Date.now() - lastMove < 3000) status('Bytes are arriving, but they are not valid radar data. Check the ground wire and TX/RX.', false);
       else status('Board connected, but the radar is silent. Check radar 5V, GND, and radar TX to GPIO16.', false);
     }
   } catch {
-    weight(null); cells(null);
-    if (!demo) { show([], null); status('Cannot reach the board. Check that it is powered and on the same Wi-Fi.', false); }
+    if (!usb) { weight(null); cells(null); }
+    if (!demo) { show([], null); status(usb ? 'Cannot read the USB port. Check the cable, and close any serial monitor.' : 'Cannot reach the board. Check that it is powered and on the same Wi-Fi.', false); }
   }
-  setTimeout(poll, 250);
+  setTimeout(poll, usb ? 50 : 250);
 }
 
 setInterval(() => {
@@ -231,15 +370,37 @@ function draw() {
     const a = -Math.PI / 2 + A * Math.sin(Date.now() / 900);
     g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox + R * Math.cos(a), oy + R * Math.sin(a)); g.strokeStyle = DIM; g.stroke();
   }
+  if (usb && room && !demo) {
+    const [ax, ay] = P(-room.left * 1000, room.depth * 1000), [bx, by] = P((room.width - room.left) * 1000, 0);
+    g.strokeStyle = FG; g.lineWidth = 2; g.strokeRect(Math.min(ax, bx), ay, Math.abs(bx - ax), by - ay); g.lineWidth = 1;
+  }
+  if (usb && fall && !demo && falls.length) {
+    const [fx, fy] = P(falls[0].pos[0] * 1000, falls[0].pos[1] * 1000);
+    g.strokeStyle = '#ff5a4f'; g.lineWidth = 4; g.beginPath(); g.moveTo(fx - 11, fy - 11); g.lineTo(fx + 11, fy + 11); g.moveTo(fx + 11, fy - 11); g.lineTo(fx - 11, fy + 11); g.stroke(); g.lineWidth = 1;
+    g.fillStyle = '#ff8a80'; g.fillText('last fall ' + falls[0].time, fx, fy + 28);
+  }
+  if (usb && fall && !demo) {
+    const [dx, dy] = P(fall.door[0] * 1000, fall.door[1] * 1000);
+    g.strokeStyle = COL[1]; g.setLineDash([6, 4]); g.beginPath(); g.arc(dx, dy, fall.door[2] * 1000 * k, 0, 7); g.stroke(); g.setLineDash([]);
+    g.fillStyle = COL[1]; g.fillText('door', dx, dy + 4);
+  }
+  if (usb) for (const [a, b] of spots) {
+    const [sx, sy] = P(a * 1000, b * 1000);
+    g.strokeStyle = DIM; g.setLineDash([4, 4]); g.beginPath(); g.arc(sx, sy, 450 * k, 0, 7); g.stroke(); g.setLineDash([]);
+    g.fillStyle = DIM; g.fillText('ignored', sx, sy + 4);
+  }
   targets.forEach((t, i) => {
     if (!t.present) return;
     const q = dots[i] || (dots[i] = [t.x, t.y]);
-    q[0] += (t.x - q[0]) * .15; q[1] += (t.y - q[1]) * .15;
+    const ease = usb ? .45 : .15; q[0] += (t.x - q[0]) * ease; q[1] += (t.y - q[1]) * ease;
     g.strokeStyle = COL[i]; g.globalAlpha = .45; g.lineWidth = 2; g.beginPath();
     trails[i].forEach((p, j) => { const [a, b] = P(...p); j ? g.lineTo(a, b) : g.moveTo(a, b); });
     g.stroke(); g.globalAlpha = 1;
     const [x, y] = P(...q);
-    g.fillStyle = COL[i]; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill();
+    const fs = usb && !demo && fall ? fall.state : '';
+    if (fs === 'fall') { g.strokeStyle = '#ff5a4f'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 18 + (still ? 0 : 5 * Math.sin(Date.now() / 150)), 0, 7); g.stroke(); g.lineWidth = 1; }
+    if (fs === 'checking' && fall.confirm) { g.strokeStyle = COL[1]; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 20, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, fall.left_s / fall.confirm)); g.stroke(); g.lineWidth = 1; }
+    g.fillStyle = fs === 'fall' ? '#ff5a4f' : fs === 'checking' ? COL[1] : usb && !demo && t.how !== 'live' ? DIM : COL[i]; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill();
     g.fillStyle = '#06202b'; g.font = 'bold 12px "Segoe UI",sans-serif'; g.fillText(i + 1, x, y + 4);
   });
   g.fillStyle = FG; g.fillRect(ox - 16, oy, 32, 8);

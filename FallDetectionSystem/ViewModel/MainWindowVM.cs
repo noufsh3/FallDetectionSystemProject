@@ -108,6 +108,20 @@ namespace FallDetectionSystem.ViewModel
         bool _isFallRisk;
         public bool IsFallRisk { get => _isFallRisk; private set => SetProperty(ref _isFallRisk, value); }
 
+        string _fallReason = "";
+        /// <summary>Why the node raised the last fall, for the full-screen alarm.</summary>
+        public string FallReason { get => _fallReason; private set => SetProperty(ref _fallReason, value); }
+
+        string _fallTimeText = "";
+        public string FallTimeText { get => _fallTimeText; private set => SetProperty(ref _fallTimeText, value); }
+
+        string _checkText = "";
+        /// <summary>Countdown while the node checks a possible fall.</summary>
+        public string CheckText { get => _checkText; private set => SetProperty(ref _checkText, value); }
+
+        bool _isChecking;
+        public bool IsChecking { get => _isChecking; private set => SetProperty(ref _isChecking, value); }
+
         bool _attention;
         public bool Attention { get => _attention; private set => SetProperty(ref _attention, value); }
 
@@ -179,6 +193,7 @@ namespace FallDetectionSystem.ViewModel
                     Ratio = Num(p, "jerk_ratio"),
                     State = Str(p, "state", ""),
                     Zone = Str(p, "zone", ""),
+                    Check = Num(p, "check_s"),
                     Seen = !p.TryGetProperty("seen", out var s) || s.ValueKind == JsonValueKind.True,
                 })
                 // a fall always gets a slot; then people the radar sees, then the couch person
@@ -199,6 +214,17 @@ namespace FallDetectionSystem.ViewModel
                 {
                     People[i].Clear();
                 }
+            }
+
+            var checking = list.FirstOrDefault(p => p.State == "fall_suspected");
+            IsChecking = checking != null;
+            CheckText = checking is { Check: > 0 }
+                ? $"Person stopped or disappeared. Checking for movement: {Math.Ceiling(checking.Check):0} s"
+                : "Checking a possible fall";
+            var down = list.FirstOrDefault(p => p.State == "fallen");
+            if (down != null)
+            {
+                RaiseFall($"Room {LiveRoomNumber}, x {down.X:0.0} m, z {down.Z:0.0} m");
             }
 
             PeopleSummary = list.Count switch
@@ -238,7 +264,16 @@ namespace FallDetectionSystem.ViewModel
             LiveRoom.Velocity = Num(root, "Velocity");
             LiveRoom.Jerk = Num(root, "Jerk");
             Attention = root.TryGetProperty("attention", out var a) && a.ValueKind == JsonValueKind.True;
-            IsFallRisk = LiveRoom.CurrentBedStatus == Status.FallRisk;
+            var fall = LiveRoom.CurrentBedStatus == Status.FallRisk;
+            if (fall)
+            {
+                RaiseFall($"Room {LiveRoomNumber}");
+            }
+            else
+            {
+                IsFallRisk = false;
+                FallReason = "";
+            }
 
             RoomStatusText = LiveRoom.CurrentBedStatus switch
             {
@@ -249,6 +284,21 @@ namespace FallDetectionSystem.ViewModel
               + $" · couch {Num(root, "couch_kg"):0.0} kg";
         }
 
+        /// <summary>Shows the alarm. Only a status message without FallRisk (after "ack") ends it.</summary>
+        private void RaiseFall(string place)
+        {
+            if (IsFallRisk)
+            {
+                return;
+            }
+            if (FallReason.Length == 0)
+            {
+                FallReason = "The node reported a fall";
+            }
+            FallTimeText = $"{place}  ·  {DateTime.Now:HH:mm:ss}  ·  Check the patient now";
+            IsFallRisk = true;
+        }
+
         private void ProcessEvent(string payload)
         {
             using var doc = JsonDocument.Parse(payload);
@@ -256,6 +306,10 @@ namespace FallDetectionSystem.ViewModel
             var eventStatus = Str(root, "EventStatus", "Resolved") == "Active" ? EventStatus.Active : EventStatus.Resolved;
             Enum.TryParse<Status>(Str(root, "CurrentBedStatus", ""), out var status);
             var details = Str(root, "Details", Str(root, "type", "event"));
+            if (Str(root, "type", "") == "fall")
+            {
+                FallReason = details;
+            }
             Events.ObservableList.Insert(0, new Event(LiveRoomNumber, details, eventStatus, DateTime.Now, status));
         }
 
@@ -301,6 +355,7 @@ namespace FallDetectionSystem.ViewModel
                 {
                     person.Clear();
                 }
+                IsChecking = false;
                 PeopleSummary = NodeOnline == false ? "ESP32 node offline" : "No live data from the node";
             }
         }

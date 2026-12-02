@@ -142,7 +142,31 @@ static void saveSettings() {
            countsPerKg, s.offX, s.offZ, (int)s.maxPeople);
 }
 
+// Radar position, kept apart from the other settings so older saved data stays valid.
+struct SavedPose { uint32_t magic; float x, z, yaw; int32_t flip; };
+static const uint32_t POSE_MAGIC = 0xFD5A0101;
+
+static void savePose() {
+  nvs_handle_t h;
+  if (nvs_open("fds", NVS_READWRITE, &h) != ESP_OK) return;
+  SavedPose s = {POSE_MAGIC, core.radarPos().x, core.radarPos().z, core.radarYaw(), core.radarFlip() ? 1 : 0};
+  nvs_set_blob(h, "pose", &s, sizeof s);
+  nvs_commit(h);
+  nvs_close(h);
+}
+
+static void loadPose() {
+  nvs_handle_t h;
+  if (nvs_open("fds", NVS_READONLY, &h) != ESP_OK) return;
+  SavedPose s;
+  size_t len = sizeof s;
+  if (nvs_get_blob(h, "pose", &s, &len) == ESP_OK && len == sizeof s && s.magic == POSE_MAGIC)
+    core.setRadarPose(s.x, s.z, s.yaw, s.flip != 0);
+  nvs_close(h);
+}
+
 static void loadSettings() {
+  loadPose();
   nvs_handle_t h;
   if (nvs_open("fds", NVS_READONLY, &h) != ESP_OK) return;
   Saved s;
@@ -339,8 +363,10 @@ static void wifiStart() {
   strncpy((char *)wc.sta.password, WIFI_PASSWORD, sizeof(wc.sta.password) - 1);
   ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
   ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wc));
-  ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));  // lower latency for live positions
+  // Wi-Fi bursts slow the radar down (weak 5 V), so let the radio sleep between messages.
+  ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_MIN_MODEM));
   ESP_ERROR_CHECK(esp_wifi_start());
+  ESP_ERROR_CHECK(esp_wifi_set_max_tx_power(WIFI_TX_POWER_QDBM));
 }
 
 // ------------------------------------------------------------- commands ------
@@ -366,6 +392,21 @@ static void handleCommand(char *s) {
     sendRadarMode();
     saveSettings();
     snprintf(msg, sizeof msg, "ok: tracking up to %d %s", n, n == 1 ? "person" : "people");
+    reply(msg);
+  } else if (!strncmp(s, "radar", 5)) {
+    // radar <x> <z> <facing degrees> [flip 0/1]   or   radar default
+    float x, z, yaw;
+    int flip = core.radarFlip() ? 1 : 0;
+    bool ok = !strcmp(s, "radar default")
+                  ? core.setRadarPose(RADAR_POS_X, RADAR_POS_Z, RADAR_YAW_DEG, RADAR_FLIP_X)
+                  : sscanf(s + 5, "%f %f %f %d", &x, &z, &yaw, &flip) >= 3 && core.setRadarPose(x, z, yaw, flip != 0);
+    if (!ok) { reply("error: use  radar <x> <z> <facing degrees> [0 or 1]  with a place inside the room"); return; }
+    core.resetOffset();  // learned for the old place
+    savePose();
+    saveSettings();
+    forceStatus = true;
+    snprintf(msg, sizeof msg, "ok: radar at x %.2f, z %.2f, facing %.0f%s", core.radarPos().x, core.radarPos().z,
+             core.radarYaw(), core.radarFlip() ? ", left/right swapped" : "");
     reply(msg);
   } else if (!strcmp(s, "tare")) {
     tareRaw = rawMedian;
@@ -481,8 +522,8 @@ static void buildSnapshot(uint32_t now, char *peopleBuf) {
     o.f("%s{\"present\":%s,\"x\":%d,\"y\":%d,\"v\":%d,\"res\":%u}", i ? "," : "", t.present ? "true" : "false",
         t.x_mm, t.y_mm, t.speed_cms, (unsigned)t.resolution_mm);
   }
-  o.f("],\"pose\":{\"x\":%.3f,\"z\":%.3f,\"yaw\":%.1f,\"flip_x\":%d}},", RADAR_POS_X, RADAR_POS_Z, RADAR_YAW_DEG,
-      RADAR_FLIP_X);
+  o.f("],\"hidden_machine\":%d,\"hidden_frozen\":%d,\"pose\":{\"x\":%.3f,\"z\":%.3f,\"yaw\":%.1f,\"flip_x\":%d}},", core.machineTargets(), core.frozenTargets(),
+      core.radarPos().x, core.radarPos().z, core.radarYaw(), core.radarFlip() ? 1 : 0);
   // scale (raw)
   o.f("\"scale\":{\"seen\":%s,\"age_ms\":%lu,\"raw\":%ld,\"median\":%ld,\"tare\":%ld,\"counts_per_kg\":%.1f,"
       "\"kg\":%.2f,\"occupied\":%s,\"cells\":[",
@@ -769,6 +810,6 @@ extern "C" void app_main(void) {
   mqttStart();
   dashboardStart();
   ESP_LOGI(TAG, "room %d, tracking up to %d people, radar at (%.2f, %.2f) facing %.0f deg", ROOM_NUMBER,
-           core.maxPeople(), RADAR_POS_X, RADAR_POS_Z, RADAR_YAW_DEG);
+           core.maxPeople(), core.radarPos().x, core.radarPos().z, core.radarYaw());
   xTaskCreatePinnedToCore(appTask, "fds", 8192, nullptr, 5, nullptr, 1);
 }

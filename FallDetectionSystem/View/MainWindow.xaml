@@ -407,6 +407,32 @@
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
+
+                                        <!-- where the radar is: saved on the node, the twin redraws from its messages -->
+                                        <Expander Header="Radar position (reference point)" Foreground="#DCE6F2" FontSize="13" Margin="0,6,0,0"
+                                                  Expanded="RadarEditor_Expanded">
+                                            <StackPanel Margin="4,6,0,0">
+                                                <WrapPanel>
+                                                    <TextBlock Text="x (m)" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <TextBox x:Name="RadarX" Width="60" Margin="0,0,12,4" Padding="3"/>
+                                                    <TextBlock Text="z (m)" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <TextBox x:Name="RadarZ" Width="60" Margin="0,0,12,4" Padding="3"/>
+                                                    <TextBlock Text="facing (degrees)" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <TextBox x:Name="RadarYaw" Width="60" Margin="0,0,12,4" Padding="3"/>
+                                                    <CheckBox x:Name="RadarFlip" Content="swap left and right" Foreground="#DCE6F2" VerticalAlignment="Center"/>
+                                                </WrapPanel>
+                                                <WrapPanel Margin="0,4,0,0">
+                                                    <Button Content="Middle of desk wall" Tag="1.455 3.55 270" Click="RadarPreset_Click" Padding="8,3" Margin="0,0,6,4"/>
+                                                    <Button Content="Middle of opposite wall" Tag="1.455 0 90" Click="RadarPreset_Click" Padding="8,3" Margin="0,0,6,4"/>
+                                                    <Button Content="Middle of window wall" Tag="0 1.775 0" Click="RadarPreset_Click" Padding="8,3" Margin="0,0,6,4"/>
+                                                    <Button Content="Middle of door wall" Tag="2.91 1.775 180" Click="RadarPreset_Click" Padding="8,3" Margin="0,0,6,4"/>
+                                                </WrapPanel>
+                                                <WrapPanel Margin="0,4,0,0">
+                                                    <Button Content="Save radar position" Click="RadarSave_Click" FontWeight="Bold" Padding="12,4" Margin="0,0,10,0"/>
+                                                    <TextBlock x:Name="RadarMsg" Foreground="#8EA3BA" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </Expander>
                                     </StackPanel>
                                 </Grid>
                             </Border>
@@ -511,5 +537,75 @@
                 </ScrollViewer>
             </TabItem>
         </TabControl>
+        <!-- ================= POSSIBLE FALL: countdown banner ================= -->
+        <Border Grid.RowSpan="2" Panel.ZIndex="40" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,8,0,0"
+                Background="#8A5A00" CornerRadius="8" Padding="24,12" IsHitTestVisible="False">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsChecking}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <TextBlock Text="{Binding CheckText}" Foreground="White" FontSize="22" FontWeight="Bold"/>
+        </Border>
+
+        <!-- ================= FALL DETECTED: full-screen alarm ================= -->
+        <Grid x:Name="FallOverlay" Grid.RowSpan="2" Panel.ZIndex="50" Margin="-5,-10,0,0">
+            <Grid.Background>
+                <SolidColorBrush x:Name="FallBack" Color="#F2600808"/>
+            </Grid.Background>
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsFallRisk}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Grid.Triggers>
+                <EventTrigger RoutedEvent="Grid.Loaded">
+                    <BeginStoryboard>
+                        <Storyboard RepeatBehavior="Forever">
+                            <ColorAnimation Storyboard.TargetName="FallBack" Storyboard.TargetProperty="Color" From="#F2600808" To="#F2BE1818"
+                                            Duration="0:0:1" AutoReverse="True"/>
+                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="FallMan" Storyboard.TargetProperty="Angle" Duration="0:0:2.4">
+                                <LinearDoubleKeyFrame KeyTime="0:0:0.45" Value="0"/>
+                                <EasingDoubleKeyFrame KeyTime="0:0:1.0" Value="86">
+                                    <EasingDoubleKeyFrame.EasingFunction>
+                                        <QuadraticEase EasingMode="EaseIn"/>
+                                    </EasingDoubleKeyFrame.EasingFunction>
+                                </EasingDoubleKeyFrame>
+                                <LinearDoubleKeyFrame KeyTime="0:0:2.2" Value="86"/>
+                                <LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="0"/>
+                            </DoubleAnimationUsingKeyFrames>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+            </Grid.Triggers>
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Canvas Width="290" Height="215" HorizontalAlignment="Center">
+                    <Path Data="M10,203 L280,203" Stroke="White" StrokeThickness="5"/>
+                    <Path Stroke="White" StrokeThickness="10" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                          Data="M70,30 A10,10 0 1 1 69.9,30 M70,64 L70,128 M70,82 L44,112 M70,82 L100,106 M70,128 L54,190 M70,128 L88,190">
+                        <Path.RenderTransform>
+                            <RotateTransform x:Name="FallMan" CenterX="70" CenterY="190"/>
+                        </Path.RenderTransform>
+                    </Path>
+                </Canvas>
+                <TextBlock Text="FALL DETECTED!!" Foreground="White" FontSize="96" FontWeight="Bold" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding FallReason}" Foreground="White" FontSize="24" HorizontalAlignment="Center" TextWrapping="Wrap"
+                           TextAlignment="Center" MaxWidth="1000" Margin="0,6,0,6"/>
+                <TextBlock Text="{Binding FallTimeText}" Foreground="White" FontSize="20" HorizontalAlignment="Center"/>
+                <Button Content="Acknowledge fall" Click="AckFall_Click" FontSize="22" FontWeight="Bold" Padding="30,14" Margin="0,26,0,0"
+                        HorizontalAlignment="Center" Background="White" Foreground="#7A0D0D" BorderThickness="0" Cursor="Hand"/>
+                <TextBlock Text="{Binding LastReply}" Foreground="#FFD9D9" FontSize="14" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+            </StackPanel>
+        </Grid>
     </Grid>
 </Window>

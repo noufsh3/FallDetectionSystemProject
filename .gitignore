@@ -372,3 +372,7 @@ fds_node/sdkconfig
 fds_node/sdkconfig.old
 .pio/
 .vscode/settings.json
+radar_view/calibration.json
+radar_view/ignored_spots.json
+radar_view/room.json
+radar_view/fall_settings.json
