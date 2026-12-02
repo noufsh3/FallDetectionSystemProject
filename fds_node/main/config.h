@@ -12,12 +12,19 @@
 //   1      -> radar runs in single-target mode (follows the strongest person)
 //   2 or 3 -> radar runs in multi-target mode, extra targets are ignored
 // Can also be changed at run time with the MQTT command  "people 2".
-#define MAX_PEOPLE 3
+#define MAX_PEOPLE 1
+// With 1 person the node uses the one-person tracker and fall rules in person.h.
+// Place where people leave the room, in twin metres: centre and radius. Stopping or
+// vanishing inside it is "left the room", not a fall.
+#define EXIT_X 2.655f
+#define EXIT_Z 0.68f
+#define EXIT_R 0.70f
 
 // ------------------------------------------------------------- network ------
 // Wi-Fi and MQTT logins live in secrets.h, which is never uploaded.
 // Copy secrets.example.h to secrets.h and fill it in.
 #include "secrets.h"
+#define WIFI_TX_POWER_QDBM 34   // Wi-Fi power in 0.25 dBm steps: 34 = 8.5 dBm (full is 80). Low keeps the radar stable.
 #define MQTT_BROKER_URI "mqtt://192.168.8.12:1883"    // this PC (runs Mosquitto + the WPF dashboard)
 
 // Room identity (matches RoomStatus.RoomNumber / Floor in the dashboard)

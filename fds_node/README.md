@@ -125,6 +125,7 @@ main/config.h          all settings (Wi-Fi, broker, radar pose, zones, threshold
 main/fds_core.h        tracking, couch reference point, jerk, fall logic (plain C++)
 main/rd03d.h           RD-03D frame decoder
 main/hx711.h           HX711 driver
+main/person.h          one-person tracker and the three fall rules (same as radar_view/)
 main/main.cpp          ESP-IDF app: UART, HX711, Wi-Fi, MQTT, flash storage, commands,
                        publisher dashboard (web server)
 main/publisher_page.h  the publisher dashboard page

@@ -59,7 +59,15 @@ input{background:#0a1624;color:var(--text);border:1px solid #34465a;border-radiu
         <input id="calKg" type="number" value="20" min="1"> kg <button onclick="cmd('cal '+calKg.value)">Calibrate</button></div>
     </div>
     <div class="card"><h3>Room (top view) <span class="sub">○ raw radar · ● tracked person</span></h3>
-      <canvas id="room2d" width="420" height="500"></canvas></div>
+      <canvas id="room2d" width="420" height="500"></canvas>
+      <div class="row"><button id="pEdit" onclick="poseEdit()">Move the radar</button><span class="sub" id="pHelp"></span></div>
+      <div id="pBox" style="display:none">
+        <div class="row">x <input id="pX" type="number" step="0.05" oninput="poseRead()"> z <input id="pZ" type="number" step="0.05" oninput="poseRead()"> facing <input id="pY" type="number" step="5" oninput="poseRead()">&deg;</div>
+        <div class="row"><span class="sub">Faces:</span><button onclick="poseFace(270)">up &uarr;</button><button onclick="poseFace(0)">right &rarr;</button><button onclick="poseFace(90)">down &darr;</button><button onclick="poseFace(180)">left &larr;</button>
+          <button onclick="poseTurn(-15)">turn left 15&deg;</button><button onclick="poseTurn(15)">turn right 15&deg;</button></div>
+        <div class="row"><label><input id="pF" type="checkbox" style="width:auto" onchange="poseRead()"> swap left and right</label></div>
+        <div class="row"><button onclick="poseSave()"><b>Save position</b></button><button onclick="poseStop()">Cancel</button><button onclick="cmd('radar default');poseStop()">Back to default</button></div>
+      </div></div>
   </div>
   <!-- CONNECTION -->
   <div class="col">
@@ -92,7 +100,20 @@ const ago=ms=>ms>=4e9?"never":ms<1000?ms+" ms ago":ms<60000?(ms/1000).toFixed(1)
 const pill=(el,ok,text)=>{el.innerHTML=`<span class="dot" style="background:${ok?"#43e6a0":"#ff3855"}"></span>${text}`};
 const STATE_COL={walking:"#43e6a0",still:"#45b7ff",on_couch:"#45b7ff",fall_suspected:"#ffb03a",fallen:"#ff3855"};
 async function cmd(c){try{const r=await fetch("/api/cmd",{method:"POST",body:c});$("cmdMsg").textContent=`"${c}" sent to the node (${await r.text()}); the answer goes out on .../reply`;}catch(e){$("cmdMsg").textContent="could not send: "+e}}
+let pe=null,last=null;
+function poseShow(){$("pBox").style.display=pe?"block":"none";$("pEdit").style.display=pe?"none":"";$("pHelp").textContent=pe?"Click the map to place the radar (yellow).":""}
+function poseEdit(){if(!last)return;const q=last.radar.pose;pe={x:q.x,z:q.z,yaw:q.yaw,flip_x:q.flip_x};poseFill();poseShow()}
+function poseFill(){$("pX").value=pe.x.toFixed(2);$("pZ").value=pe.z.toFixed(2);$("pY").value=Math.round(pe.yaw);$("pF").checked=!!pe.flip_x;if(last)draw(last)}
+function poseRead(){if(!pe)return;const n=(id,o)=>{const v=parseFloat($(id).value);return isFinite(v)?v:o};pe.x=n("pX",pe.x);pe.z=n("pZ",pe.z);pe.yaw=n("pY",pe.yaw);pe.flip_x=$("pF").checked?1:0;if(last)draw(last)}
+function poseFace(a){pe.yaw=a;poseFill()}
+function poseTurn(a){pe.yaw=(pe.yaw+a+360)%360;poseFill()}
+function poseStop(){pe=null;poseShow();if(last)draw(last)}
+function poseSave(){poseRead();cmd(`radar ${pe.x.toFixed(3)} ${pe.z.toFixed(3)} ${pe.yaw.toFixed(1)} ${pe.flip_x?1:0}`);poseStop()}
+$("room2d").onclick=e=>{if(!pe)return;const cv=$("room2d"),b=cv.getBoundingClientRect(),pad=20,sc=Math.min((cv.width-2*pad)/2.91,(cv.height-2*pad)/3.55);
+  const k=cv.width/b.width,X=((e.clientX-b.left)*k-pad)/sc,Z=((e.clientY-b.top)*k-pad)/sc;
+  pe.x=Math.min(2.91,Math.max(0,X));pe.z=Math.min(3.55,Math.max(0,Z));poseFill()};
 function draw(s){
+  last=s;
   const cv=$("room2d"),g=cv.getContext("2d"),W=2.91,L=3.55,pad=20,sc=Math.min((cv.width-2*pad)/W,(cv.height-2*pad)/L);
   const P=(x,z)=>[pad+x*sc,pad+z*sc];
   g.clearRect(0,0,cv.width,cv.height);
@@ -102,12 +123,12 @@ function draw(s){
   box(0.95,1.55,0.48,1.05,"rgba(255,170,0,.35)","chair 1");
   box(1.4,2.1,2.5,3.15,"rgba(255,170,0,.35)","chair 2");
   box(2.4,2.91,0.1,1.25,"rgba(120,140,160,.25)","door");
-  const p=s.radar.pose,yaw=p.yaw*Math.PI/180,f=[Math.cos(yaw),Math.sin(yaw)];let l=[-Math.sin(yaw),Math.cos(yaw)];if(p.flip_x)l=[-l[0],-l[1]];
+  const p=pe||s.radar.pose,yaw=p.yaw*Math.PI/180,f=[Math.cos(yaw),Math.sin(yaw)];let l=[-Math.sin(yaw),Math.cos(yaw)];if(p.flip_x)l=[-l[0],-l[1]];
   const[rx,rz]=P(p.x,p.z);
-  g.fillStyle="rgba(69,183,255,.08)";g.beginPath();g.moveTo(rx,rz);
+  g.fillStyle=pe?"rgba(255,210,80,.14)":"rgba(69,183,255,.08)";g.beginPath();g.moveTo(rx,rz);
   for(let a=-60;a<=60;a+=5){const t=a*Math.PI/180,d=6*sc;g.lineTo(rx+(f[0]*Math.cos(t)+l[0]*Math.sin(t))*d,rz+(f[1]*Math.cos(t)+l[1]*Math.sin(t))*d)}
   g.closePath();g.fill();
-  g.fillStyle="#ff3855";g.fillRect(rx-6,rz-6,12,12);g.fillStyle="#ff8a99";g.fillText("RD-03D",rx+8,rz-6);
+  g.fillStyle=pe?"#ffd24f":"#ff3855";g.fillRect(rx-6,rz-6,12,12);g.fillStyle="#ff8a99";g.fillText("RD-03D",rx+8,rz-6);
   g.strokeStyle="#dce6f2";g.lineWidth=1.5;
   for(const t of s.radar.targets){if(!t.present)continue;const X=t.x/1000,Y=t.y/1000;
     const[a,b]=P(p.x+f[0]*Y+l[0]*X,p.z+f[1]*Y+l[1]*X);g.beginPath();g.arc(a,b,9,0,7);g.stroke()}
