@@ -47,8 +47,17 @@ namespace FallDetectionSystem.Model
             get => _currentBedStatus;
             set => SetProperty(ref _currentBedStatus, value);
         }
-        public RoomStatus (double roomNumber, double velocity, double jerk, Status status, double floor)
+        bool _isLive;
+        /// <summary>True for rooms backed by real sensor data (Room 1000); the rest are placeholders.</summary>
+        public bool IsLive
         {
+            get => _isLive;
+            set => SetProperty(ref _isLive, value);
+        }
+
+        public RoomStatus (double roomNumber, double velocity, double jerk, Status status, double floor, bool isLive = false)
+        {
+            IsLive = isLive;
             RoomNumber = roomNumber;
             Velocity = velocity;
             Jerk = jerk;

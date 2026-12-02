@@ -361,3 +361,14 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Passwords: never upload
+secrets.h
+
+# Board build output
+fds_node/build/
+fds_node/managed_components/
+fds_node/sdkconfig
+fds_node/sdkconfig.old
+.pio/
+.vscode/settings.json
