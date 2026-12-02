@@ -15,9 +15,11 @@
     <None Remove="Resources\Images\Green Status Indicator.png" />
     <None Remove="Resources\Images\Room.png" />
     <None Remove="Resources\Images\Walking Person Icon.png" />
+    <PackageReference Include="HelixToolkit.Core.Wpf" Version="2.27.0" />
     <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
     <PackageReference Include="Refractored.MvvmHelpers" Version="1.6.2" />
 	  <None Remove="Resources\Images\Warning Triangle.png" />
+	  <PackageReference Include="SharpGLTF.Core" Version="1.0.4" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,6 +30,13 @@
     <Resource Include="Resources\Images\Room.png" />
     <Resource Include="Resources\Images\Walking Person Icon.png" />
     <Resource Include="Resources\Images\Warning Triangle.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Room digital twin: drop room_digital_twin.glb here; it is copied next to the .exe on build. -->
+    <Content Include="Resources\Models\**\*.glb;Resources\Models\**\*.gltf;Resources\Models\**\*.bin;Resources\Models\**\*.json;Resources\Models\**\*.png;Resources\Models\**\*.jpg">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>

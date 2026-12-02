@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sensor Test</title>
+<style>
+:root{--bg:#0d1b24;--panel:#142631;--line:#2b4654;--fg:#e6f0f2;--dim:#93adb8;--good:#58c98b;--bad:#f0a04b;--a:#5cc8e8;--b:#f2c14e;--c:#e58ac0;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0 auto;background:var(--bg);color:var(--fg);font:15px/1.45 "Segoe UI",system-ui,sans-serif;padding:16px;max-width:1150px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+h1{font-size:20px;margin:0 auto 0 0}
+button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--a);color:#06202b;border-color:var(--a)}
+button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+#status{padding:10px 14px;border-radius:6px;background:var(--panel);color:var(--bad);margin-bottom:14px}
+#status.ok{color:var(--good)}
+main,.wgrid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:18px}
+#cv{width:100%;aspect-ratio:1.7;display:block}
+#wg{width:100%;height:200px;display:block;background:var(--panel);border-radius:6px}
+h2{font-size:17px;margin:0 0 10px}
+.st{padding:10px 14px;border-radius:6px;background:var(--panel);color:var(--bad);margin-bottom:12px}.st.ok{color:var(--good)}
+#weight{margin-bottom:26px}.big{font-size:32px;font-weight:600;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+input{font:inherit;width:80px;padding:6px 8px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.cells{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 0}
+.cell{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px}
+.cell .v{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}.cell p{margin:2px 0 8px;color:var(--dim);font-variant-numeric:tabular-nums}
+#cnote{color:var(--dim);margin:16px 0 0}
+#msg{color:var(--dim);min-height:1.5em;margin:8px 0 0}
+.p{border-bottom:1px solid var(--line);padding:10px 0;font-variant-numeric:tabular-nums}
+.p b{display:block}.p span{color:var(--dim)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-variant-numeric:tabular-nums}dt{color:var(--dim)}dd{margin:0;text-align:right}
+@media(max-width:800px){main,.wgrid{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><h1>Sensor Test</h1>
+<button id="live" aria-pressed="true">Live</button><button id="demo" aria-pressed="false">Demo</button>
+<button id="flip" aria-pressed="false">Flip left/right</button><button id="range">Range: 4 m</button></header>
+<section id="weight"><h2>Weight sensor (HX711)</h2><div id="wst" class="st" role="status">Connecting to the board…</div>
+<div class="wgrid"><div><canvas id="wg" role="img" aria-label="Weight reading over the last 30 seconds"></canvas></div><aside><b>All cells combined</b><div class="big" id="kg">–</div><div id="kgn" style="color:var(--dim)"></div><dl><dt>Change since zero</dt><dd id="chg">–</dd><dt>Raw reading</dt><dd id="raw">–</dd><dt>Wobble (last 3 s)</dt><dd id="wob">–</dd><dt>Last reading</dt><dd id="age">–</dd></dl></aside></div>
+<div class="row"><button id="zero">Set to zero</button><label for="ckg">Known weight (kg)</label><input id="ckg" type="number" min="0.1" step="0.1"><button id="cal">Calibrate</button></div><p id="msg" aria-live="polite"></p><p id="cnote"></p><div class="cells" id="cells"></div></section>
+<h2>Radar (RD-03D)</h2><div id="status" role="status">Connecting to the board…</div>
+<main><canvas id="cv"></canvas><aside><div id="people"></div>
+<dl><dt>Frames / second</dt><dd id="fps">–</dd><dt>Good frames</dt><dd id="good">–</dd><dt>Bad frames</dt><dd id="bad">–</dd><dt>Bytes received</dt><dd id="bytes">–</dd></dl></aside></main>
+<script>
+const $ = id => document.getElementById(id), cv = $('cv'), g = cv.getContext('2d');
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COL = [css('--a'), css('--b'), css('--c')], FG = css('--fg'), DIM = css('--dim'), LINE = css('--line'), PANEL = css('--panel');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let demo = false, flip = false, range = 4, targets = [], trails = [[], [], []], dots = [null, null, null];
+// ---- weight sensor (zero and calibration are kept in this browser only)
+let W = { zero: null, cpk: null, cells: [null, null, null, null] }, hist = [], now = null, est = 21000;
+const kgText = (d, cpk) => { const v = (d / (cpk || est)).toFixed(2); return (v === '-0.00' ? '0.00' : v) + ' kg'; };
+try { Object.assign(W, JSON.parse(localStorage.getItem('weight') || '{}')); } catch {}
+const keep = () => { try { localStorage.setItem('weight', JSON.stringify(W)); } catch {} };
+const fmt = n => Math.round(n).toLocaleString('en-US');
+function wst(t, ok) { if ($('wst').textContent !== t) $('wst').textContent = t; $('wst').className = 'st' + (ok ? ' ok' : ''); }
+function weight(s) {
+  const ok = s && s.seen && s.age_ms < 2000;
+  const stuck = ok && (Math.abs(s.raw) >= 8388607 || s.raw === 0 || s.raw === -1);
+  now = ok && !stuck ? s.median : null;
+  if (!s) wst('Cannot reach the board. Check that it is powered and on the same Wi-Fi.');
+  else if (!ok) wst('The HX711 is not answering. Check VCC to 3V3, GND, DT to GPIO 4, SCK to GPIO 5.');
+  else if (stuck) wst('The HX711 answers, but its reading is stuck. Check the load cell wires on E+, E-, A+, A-.');
+  if (now === null) {
+    for (const k of ['kg', 'chg', 'wob', 'age']) $(k).textContent = '–'; $('kgn').textContent = '';
+    $('raw').textContent = ok ? fmt(s.raw) : '–'; hist = []; drawW(); return;
+  }
+  if (W.zero === null) { W.zero = now; keep(); }
+  const t = Date.now(); hist.push([t, now]); hist = hist.filter(p => t - p[0] < 30000);
+  const r = hist.filter(p => t - p[0] < 3000).map(p => p[1]), wob = Math.max(...r) - Math.min(...r), d = now - W.zero;
+  wst('The HX711 is sending readings. Press on a load cell: the number should move.', true);
+  est = s.counts_per_kg || 21000;
+  $('kg').textContent = kgText(d, W.cpk);
+  $('kgn').textContent = W.cpk ? 'Calibrated' : 'Rough estimate. Calibrate for the true weight.';
+  $('chg').textContent = (d > 0 ? '+' : '') + fmt(d); $('raw').textContent = fmt(s.raw);
+  $('wob').textContent = fmt(wob); $('age').textContent = s.age_ms + ' ms ago'; drawW();
+}
+function drawW() {
+  const c = $('wg'), x = c.getContext('2d'), w = c.clientWidth, h = c.clientHeight, d = devicePixelRatio || 1;
+  c.width = Math.round(w * d); c.height = Math.round(h * d); x.setTransform(d, 0, 0, d, 0, 0);
+  x.font = '12px "Segoe UI",sans-serif'; x.fillStyle = DIM;
+  if (!hist.length) { x.textAlign = 'center'; x.fillText('No readings', w / 2, h / 2); return; }
+  const v = hist.map(p => p[1] - W.zero); let lo = Math.min(...v), hi = Math.max(...v);
+  if (hi - lo < 1000) { const m = (hi + lo) / 2; lo = m - 500; hi = m + 500; }
+  const L = 84, T = 14, B = h - 26, X = t => L + (w - L - 12) * (1 - (Date.now() - t) / 30000), Y = n => B - (n - lo) / (hi - lo) * (B - T);
+  x.strokeStyle = LINE; x.textAlign = 'right';
+  for (const n of [lo, (lo + hi) / 2, hi]) { x.beginPath(); x.moveTo(L, Y(n)); x.lineTo(w - 12, Y(n)); x.stroke(); x.fillText(fmt(n), L - 8, Y(n) + 4); }
+  x.fillText('now', w - 12, h - 8); x.textAlign = 'left'; x.fillText('30 s ago', L, h - 8);
+  x.strokeStyle = COL[0]; x.lineWidth = 2; x.beginPath();
+  hist.forEach((p, i) => { const a = Math.max(L, X(p[0])); i ? x.lineTo(a, Y(v[i])) : x.moveTo(a, Y(v[i])); }); x.stroke();
+}
+// ---- four cells, drawn as seen from above: 1 2 / 4 3
+const CELLS = [[0, 'top left'], [1, 'top right'], [3, 'bottom left'], [2, 'bottom right']];
+let tests = [null, null, null, null], zeros = [null, null, null, null], running = null, wasSplit = null, split = false, scaleNow = null;
+$('cells').innerHTML = CELLS.map(([i, n]) => `<div class="cell"><b>Cell ${i + 1}: ${n}</b><div class="v" id="cv${i}">–</div><p id="cr${i}"></p><p id="ct${i}">Not tested</p><button id="cb${i}">Press test</button> <button id="cc${i}" hidden>Calibrate this cell</button></div>`).join('');
+const source = i => !scaleNow ? null : split ? (scaleNow.cells[i].connected ? scaleNow.cells[i].raw : null) : now;
+CELLS.forEach(([i]) => $('cb' + i).onclick = () => {
+  const v = source(i);
+  if (v === null || running) return;
+  running = { i, base: v, peak: 0, end: Date.now() + 6000 };
+});
+CELLS.forEach(([i]) => $('cc' + i).onclick = () => {
+  const kg = parseFloat($('ckg').value), v = source(i);
+  if (!split || v === null || zeros[i] === null) return;
+  if (!(kg > 0)) { $('msg').textContent = 'Type the known weight in kg first.'; return; }
+  const d = v - zeros[i];
+  if (Math.abs(d) < 500) { $('msg').textContent = 'Cell ' + (i + 1) + ' has barely changed. Put the weight on that cell first.'; return; }
+  W.cells[i] = d / kg; keep(); $('msg').textContent = 'Cell ' + (i + 1) + ' calibrated.';
+});
+function cells(s) {
+  const c = s && s.seen && s.age_ms < 2000 ? s.cells : null, n = c ? c.filter(x => x.connected).length : 0;
+  scaleNow = c ? s : null; split = n > 1;
+  if (c && wasSplit !== split) { tests = [null, null, null, null]; zeros = [null, null, null, null]; running = null; wasSplit = split; }
+  $('cnote').textContent = !s ? 'No reading from the board.' : !s.cells ? 'This board code does not report separate cells.'
+    : !n ? 'No HX711 is answering.' : split ? n + ' HX711 boards found. Each connected box shows its own cell, as weight added since the page opened or since Set to zero.'
+    : 'One HX711 found, so only the combined value exists. Use Press test on one cell at a time.';
+  if (running) {
+    const v = source(running.i);
+    if (v === null) { running = null; }
+    else {
+      const d = v - running.base; if (Math.abs(d) > Math.abs(running.peak)) running.peak = d;
+      if (Date.now() > running.end) { tests[running.i] = running.peak; running = null; }
+    }
+  }
+  for (const [i] of CELLS) {
+    const on = split && c[i].connected;
+    if (on && zeros[i] === null) zeros[i] = c[i].raw;
+    $('cv' + i).textContent = on ? kgText(c[i].raw - zeros[i], W.cells[i]) : split ? 'Not connected' : 'No separate value';
+    $('cr' + i).textContent = on ? 'raw ' + fmt(c[i].raw) + (W.cells[i] ? ', calibrated' : ', rough estimate') : '';
+    $('cc' + i).hidden = !on;
+    const t = tests[i];
+    $('ct' + i).textContent = running && running.i === i ? 'Press this cell now… ' + Math.max(0, Math.ceil((running.end - Date.now()) / 1000)) + ' s'
+      : t === null ? 'Not tested' : Math.abs(t) < 1000 ? 'No clear change (' + fmt(t) + ')' : 'Reading moved by ' + kgText(t, split ? W.cells[i] : W.cpk) + ' (raw ' + (t > 0 ? '+' : '') + fmt(t) + (split ? ')' : ', from the combined signal)');
+    $('cb' + i).disabled = !!running || source(i) === null;
+  }
+}
+$('zero').onclick = () => {
+  if (now === null) { $('msg').textContent = 'No reading yet, so zero was not set.'; return; }
+  W.zero = now; keep(); zeros = [null, null, null, null]; $('msg').textContent = 'Zero set. Now put a known weight on it.';
+};
+$('cal').onclick = () => {
+  const kg = parseFloat($('ckg').value), d = now === null ? 0 : now - W.zero;
+  if (!(kg > 0)) { $('msg').textContent = 'Type the known weight in kg first.'; return; }
+  if (Math.abs(d) < 500) { $('msg').textContent = 'The reading has barely changed. Empty it, press Set to zero, add the weight, then press Calibrate.'; return; }
+  W.cpk = d / kg; keep(); $('msg').textContent = 'Calibrated: ' + fmt(W.cpk) + ' counts per kg.';
+};
+let lastBytes = -1, lastMove = 0;
+
+function clearTrails() { trails = [[], [], []]; dots = [null, null, null]; }
+function status(t, ok) {
+  if ($('status').textContent !== t) $('status').textContent = t;
+  $('status').className = ok ? 'ok' : '';
+}
+function setMode(d) {
+  demo = d;
+  $('live').setAttribute('aria-pressed', !d);
+  $('demo').setAttribute('aria-pressed', d);
+  show([], null); clearTrails();
+  status(d ? 'DEMO. These people are simulated, not from your radar.' : 'Connecting to the board…', false);
+}
+$('live').onclick = () => setMode(false);
+$('demo').onclick = () => setMode(true);
+$('flip').onclick = () => { flip = !flip; $('flip').setAttribute('aria-pressed', flip); };
+$('range').onclick = () => { range = range === 4 ? 8 : range === 8 ? 2 : 4; $('range').textContent = 'Range: ' + range + ' m'; };
+
+function show(ts, r) {
+  targets = ts;
+  for (let i = 0; i < 3; i++) {
+    const t = ts[i];
+    if (t && t.present) { trails[i].push([t.x, t.y]); if (trails[i].length > 25) trails[i].shift(); }
+    else { trails[i] = []; dots[i] = null; }
+  }
+  const on = ts.map((t, i) => ({ ...t, i })).filter(t => t.present);
+  $('people').innerHTML = on.length ? on.map(t => {
+    const s = Math.abs(t.v);
+    return `<div class="p"><b style="color:${COL[t.i]}">Target ${t.i + 1}: ${(Math.hypot(t.x, t.y) / 1000).toFixed(2)} m away</b>` +
+      `<span>side ${((flip ? -t.x : t.x) / 1000).toFixed(2)} m, ahead ${(t.y / 1000).toFixed(2)} m<br>` +
+      `speed ${s === 248 || s === 256 ? 'not available' : (t.v / 100).toFixed(2) + ' m/s'}</span></div>`;
+  }).join('') : '<div class="p"><b>No targets</b><span>Nothing to show right now.</span></div>';
+  $('fps').textContent = r ? r.fps.toFixed(1) : '–';
+  for (const k of ['good', 'bad', 'bytes']) $(k).textContent = r ? r[k] : '–';
+}
+
+async function poll() {
+  try {
+    const res = await fetch('/api/state', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+    if (!res.ok) throw 0;
+    const all = await res.json(), r = all.radar;
+    if (!r) throw 0;
+    weight(all.scale); cells(all.scale);
+    if (!demo) {
+      const fresh = r.age_ms < 2000;
+      if (lastBytes >= 0 && r.bytes > lastBytes) lastMove = Date.now();
+      lastBytes = r.bytes;
+      show(fresh ? r.targets : [], r);
+      if (fresh) status('Live. The radar is sending data.', true);
+      else if (Date.now() - lastMove < 3000) status('Bytes are arriving, but they are not valid radar data. Check the ground wire and TX/RX.', false);
+      else status('Board connected, but the radar is silent. Check radar 5V, GND, and radar TX to GPIO16.', false);
+    }
+  } catch {
+    weight(null); cells(null);
+    if (!demo) { show([], null); status('Cannot reach the board. Check that it is powered and on the same Wi-Fi.', false); }
+  }
+  setTimeout(poll, 250);
+}
+
+setInterval(() => {
+  if (!demo) return;
+  const s = Date.now() / 1000, x = 1300 * Math.sin(s * .5), y = 2200 + 700 * Math.cos(s * .37);
+  const vx = 650 * Math.cos(s * .5), vy = -259 * Math.sin(s * .37);
+  show([{ present: true, x, y, v: (x * vx + y * vy) / Math.hypot(x, y) / 10 },
+        { present: true, x: -900, y: 3000 + 60 * Math.sin(s), v: 6 * Math.cos(s) }, { present: false }], null);
+}, 150);
+
+function draw() {
+  const w = cv.clientWidth, h = cv.clientHeight, d = devicePixelRatio || 1;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  const A = Math.PI / 3, ox = w / 2, oy = h - 28, R = Math.min(h - 56, (w / 2 - 16) / Math.sin(A)), k = R / (range * 1000);
+  const P = (x, y) => [ox + (flip ? -x : x) * k, oy - y * k];
+  g.beginPath(); g.moveTo(ox, oy); g.arc(ox, oy, R, -Math.PI / 2 - A, -Math.PI / 2 + A); g.closePath();
+  g.fillStyle = PANEL; g.fill(); g.strokeStyle = LINE; g.lineWidth = 1; g.stroke();
+  for (const a of [-30, 0, 30]) {
+    const t = a * Math.PI / 180;
+    g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox + R * Math.sin(t), oy - R * Math.cos(t)); g.stroke();
+  }
+  g.font = '12px "Segoe UI",sans-serif'; g.textAlign = 'center'; g.fillStyle = DIM;
+  for (let i = 1; i <= 4; i++) {
+    g.beginPath(); g.arc(ox, oy, R * i / 4, -Math.PI / 2 - A, -Math.PI / 2 + A); g.stroke();
+    g.fillText(range * i / 4 + ' m', ox, oy - R * i / 4 - 5);
+  }
+  if (!still) {
+    const a = -Math.PI / 2 + A * Math.sin(Date.now() / 900);
+    g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox + R * Math.cos(a), oy + R * Math.sin(a)); g.strokeStyle = DIM; g.stroke();
+  }
+  targets.forEach((t, i) => {
+    if (!t.present) return;
+    const q = dots[i] || (dots[i] = [t.x, t.y]);
+    q[0] += (t.x - q[0]) * .15; q[1] += (t.y - q[1]) * .15;
+    g.strokeStyle = COL[i]; g.globalAlpha = .45; g.lineWidth = 2; g.beginPath();
+    trails[i].forEach((p, j) => { const [a, b] = P(...p); j ? g.lineTo(a, b) : g.moveTo(a, b); });
+    g.stroke(); g.globalAlpha = 1;
+    const [x, y] = P(...q);
+    g.fillStyle = COL[i]; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill();
+    g.fillStyle = '#06202b'; g.font = 'bold 12px "Segoe UI",sans-serif'; g.fillText(i + 1, x, y + 4);
+  });
+  g.fillStyle = FG; g.fillRect(ox - 16, oy, 32, 8);
+  g.fillStyle = DIM; g.font = '12px "Segoe UI",sans-serif'; g.fillText(demo ? 'SIMULATED' : 'radar', ox, oy + 22);
+  requestAnimationFrame(draw);
+}
+show([], null);
+if (location.hash === '#demo') setMode(true);
+poll(); draw();
+</script></body></html>

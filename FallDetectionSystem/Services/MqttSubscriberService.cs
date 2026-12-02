@@ -18,8 +18,8 @@ namespace FallDetectionSystem.Services
         private CancellationTokenSource _reconnectCts;
         private Task _reconnectTask;
 
-        private const string BrokerIP = "192.168.8.251";
-        private const int BrokerPort = 1883;
+        private int _brokerPort = 1883;
+        private string _brokerHost = "127.0.0.1";
         private const string Topic = "#";
 
         private bool _intentionalDisconnect;
@@ -28,6 +28,12 @@ namespace FallDetectionSystem.Services
 
         public bool IsConnected =>
             _mqttClient?.IsConnected == true;
+
+        /// <summary>host:port this dashboard uses (FALL_DETECTION_MQTT_HOST / FALL_DETECTION_MQTT_PORT).</summary>
+        public string BrokerAddress => $"{_brokerHost}:{_brokerPort}";
+
+        /// <summary>The client id the broker sees for this dashboard.</summary>
+        public string ClientId { get; } = $"WPF-Subscriber-{Guid.NewGuid():N}".Substring(0, 26);
 
         public MqttSubscriberService()
         {
@@ -81,20 +87,47 @@ namespace FallDetectionSystem.Services
         {
             try
             {
+                var brokerHost = Environment.GetEnvironmentVariable("FALL_DETECTION_MQTT_HOST");
+                if (string.IsNullOrWhiteSpace(brokerHost))
+                {
+                    brokerHost = "127.0.0.1";
+                }
+                brokerHost = brokerHost.Trim();
+                _brokerHost = brokerHost;
+                if (int.TryParse(Environment.GetEnvironmentVariable("FALL_DETECTION_MQTT_PORT"), out var port) &&
+                    port is > 0 and < 65536)
+                {
+                    _brokerPort = port;
+                }
+
+                var username = Environment.GetEnvironmentVariable("FALL_DETECTION_MQTT_USERNAME");
+                var password = Environment.GetEnvironmentVariable("FALL_DETECTION_MQTT_PASSWORD");
+                if (string.IsNullOrWhiteSpace(username) && !string.IsNullOrEmpty(password))
+                {
+                    Debug.WriteLine("[MQTT CONFIG ERROR] A username is required when a password is set.");
+                    return;
+                }
+
                 var options = new MqttClientOptionsBuilder()
-                    .WithClientId($"WPF-Subscriber-{Guid.NewGuid()}")
-                    .WithTcpServer("192.168.8.250", 1883)
+                    .WithClientId(ClientId)
+                    .WithTcpServer(brokerHost, _brokerPort)
                     .WithProtocolVersion(MQTTnet.Formatter.MqttProtocolVersion.V311)
                     .WithCleanSession()
-                    .WithKeepAlivePeriod(TimeSpan.FromSeconds(30))
-                    .Build();
+                    .WithKeepAlivePeriod(TimeSpan.FromSeconds(30));
+
+                if (!string.IsNullOrWhiteSpace(username))
+                {
+                    options.WithCredentials(username, password ?? string.Empty);
+                }
+
+                var clientOptions = options.Build();
 
                 Debug.WriteLine(
-                    $"[MQTT] Connecting to {BrokerIP}:{BrokerPort}"
+                    $"[MQTT] Connecting to {brokerHost}:{_brokerPort}"
                 );
 
                 await _mqttClient.ConnectAsync(
-                    options, CancellationToken.None
+                    clientOptions, CancellationToken.None
                 );
 
                 Debug.WriteLine(
@@ -113,6 +146,31 @@ namespace FallDetectionSystem.Services
                 );
 
                 StartReconnect();
+            }
+        }
+
+        /// <summary>Publishes a command or other message (QoS 1). Returns false when not connected.</summary>
+        public async Task<bool> PublishAsync(string topic, string payload)
+        {
+            if (!IsConnected)
+            {
+                return false;
+            }
+
+            var message = new MqttApplicationMessageBuilder()
+                .WithTopic(topic)
+                .WithPayload(payload)
+                .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
+                .Build();
+            try
+            {
+                await _mqttClient.PublishAsync(message, CancellationToken.None);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[MQTT PUBLISH ERROR] {ex.Message}");
+                return false;
             }
         }
 

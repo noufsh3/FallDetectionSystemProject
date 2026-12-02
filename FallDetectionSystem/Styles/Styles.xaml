@@ -6,6 +6,7 @@
     >
     <converters:RoomStatusConverter x:Key="RoomStatusConverter"/>
     <converters:StatusToTextConverter x:Key="StatusToTextConverter"/>
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
 
 
     <!-- IN BED ICON -->
@@ -399,6 +400,7 @@
 
         <Border Height="115"
             Margin="6"
+            Cursor="Hand"
             CornerRadius="10"
             BorderThickness="1.3"
             Background="{Binding CurrentBedStatus,
@@ -446,6 +448,21 @@
                          Converter={StaticResource RoomStatusConverter},
                          ConverterParameter=Indicator}"
                      Panel.ZIndex="1"/>
+
+                <!-- Live badge (rooms with real sensors) -->
+                <Border Grid.Row="1"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    Margin="18,0,0,0"
+                    Padding="6,1"
+                    CornerRadius="8"
+                    Background="#3343E6A0"
+                    BorderBrush="#43E6A0"
+                    BorderThickness="1"
+                    Panel.ZIndex="1"
+                    Visibility="{Binding IsLive, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="LIVE" Foreground="#43E6A0" FontSize="10" FontWeight="Bold"/>
+                </Border>
 
                 <!-- Status icon and text -->
                 <StackPanel Grid.Row="2"

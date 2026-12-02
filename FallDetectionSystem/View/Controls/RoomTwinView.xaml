@@ -1,0 +1,103 @@
+<UserControl x:Class="FallDetectionSystem.View.Controls.RoomTwinView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:h="http://helix-toolkit.org/wpf"
+             MinHeight="240">
+    <UserControl.Resources>
+        <Style x:Key="TwinToolButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#DCE6F2"/>
+            <Setter Property="Background" Value="#CC101E2D"/>
+            <Setter Property="BorderBrush" Value="#34465A"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Margin" Value="4,0,0,0"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1E3A5F"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Border CornerRadius="8" Background="#0A1624" ClipToBounds="True">
+        <Grid>
+            <h:HelixViewport3D x:Name="Viewport"
+                               Background="#0A1624"
+                               ModelUpDirection="0,1,0"
+                               CameraRotationMode="Turntable"
+                               RotateGesture="LeftClick"
+                               PanGesture="RightClick"
+                               ShowViewCube="True"
+                               ViewCubeHorizontalPosition="Right"
+                               ViewCubeVerticalPosition="Bottom"
+                               ViewCubeWidth="70"
+                               ViewCubeHeight="70"
+                               ShowCoordinateSystem="False"
+                               ZoomExtentsWhenLoaded="False"
+                               IsHeadLightEnabled="False"
+                               InfiniteSpin="False"
+                               PreviewMouseLeftButtonDown="Viewport_PreviewMouseLeftButtonDown"
+                               PreviewMouseLeftButtonUp="Viewport_PreviewMouseLeftButtonUp">
+                <h:HelixViewport3D.Camera>
+                    <PerspectiveCamera Position="4,4,6" LookDirection="-4,-4,-6" UpDirection="0,1,0" FieldOfView="50"/>
+                </h:HelixViewport3D.Camera>
+                <h:DefaultLights/>
+                <ModelVisual3D x:Name="AmbientLightVisual">
+                    <ModelVisual3D.Content>
+                        <AmbientLight Color="#505860"/>
+                    </ModelVisual3D.Content>
+                </ModelVisual3D>
+                <ModelVisual3D x:Name="RoomVisual"/>
+                <ModelVisual3D x:Name="OverlayVisual"/>
+                <!-- Transparent zone volumes last, so people inside them stay visible -->
+                <ModelVisual3D x:Name="TransparentVisual"/>
+            </h:HelixViewport3D>
+
+            <!-- Toolbar -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10">
+                <Border Background="#CC351923" BorderBrush="#FF3855" BorderThickness="1" CornerRadius="10" Padding="8,2" Margin="0,0,6,0">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="LiveDot" Width="8" Height="8" Fill="#FF3855" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="LiveText" Text="LIVE" Foreground="#FF8A99" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+                <Button Content="Reset view" Style="{StaticResource TwinToolButton}" Click="ResetView_Click"/>
+                <Button Content="Top view" Style="{StaticResource TwinToolButton}" Click="TopView_Click"/>
+                <Button Content="Reload model" Style="{StaticResource TwinToolButton}" Click="Reload_Click"/>
+            </StackPanel>
+
+            <!-- Info / selection -->
+            <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10"
+                    Background="#CC081522" BorderBrush="#26394B" BorderThickness="1" CornerRadius="6" Padding="10,6"
+                    MaxWidth="460" IsHitTestVisible="False">
+                <StackPanel>
+                    <TextBlock x:Name="SelectionText" Foreground="#F2F6FC" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
+                               Text="Click the couch or a chair to inspect it"/>
+                    <TextBlock x:Name="SourceText" Foreground="#8EA3BA" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <TextBlock Foreground="#6F8399" FontSize="10" Margin="0,2,0,0"
+                               Text="Left-drag rotate · Right-drag pan · Wheel zoom"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Loading / error overlay -->
+            <Border x:Name="MessageOverlay" Background="#E60A1624" Visibility="Collapsed">
+                <TextBlock x:Name="MessageText" Foreground="#DCE6F2" FontSize="14" TextWrapping="Wrap" TextAlignment="Center"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="30"/>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

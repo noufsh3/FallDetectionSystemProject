@@ -1,0 +1,35 @@
+{
+  // Room 1000 digital twin settings. Every field is optional.
+  // The GLB goes in this same folder (Resources\Models). If this exact name is not found,
+  // the first .glb in the folder is used.
+  "modelFile": "room_digital_twin.glb",
+
+  // Size of one model unit in metres. 0 = auto (metres; centimetres if the model is huge).
+  "metersPerUnit": 0,
+
+  // Which nodes are the bed (couch on the load cells) and the possible fall places (chairs).
+  // By default nodes are matched by keyword in their name. If the twin shows
+  // "bed objects: 0" or "fall places: 0", click the object in the 3D view to see its node
+  // name and list it here, e.g. "bedNodeNames": ["Sofa_01"], "fallZoneNodeNames": ["Chair_A", "Chair_B"].
+  "bedNodeNames": [],
+  "fallZoneNodeNames": [],
+  "bedKeywords": [ "couch", "sofa", "bed", "settee" ],
+  "fallZoneKeywords": [ "chair", "fall_zone", "stool", "seat" ],
+
+  // A person within this floor distance of the couch / a chair is reported as at it.
+  "proximityMeters": 0.5,
+
+  "radar": {
+    // FALLBACK ONLY: the ESP32 node reports where the radar is (config.h: RADAR_POS_X/Z, RADAR_YAW_DEG)
+    // and the twin uses that as soon as the first .../people message arrives.
+    // Room 1000: centre of the desk wall (z = 3.55 m), 1 m up, facing back into the room.
+    "position": [ 1.455, 1.0, 3.55 ],
+    // Height used when the node gives only x and z.
+    "mountHeightMeters": 1.0,
+    // Same convention as config.h: from +X toward +Z. 0 = +X, 90 = +Z, 180 = -X, 270 = -Z.
+    "yawDegrees": 270,
+    "mirrorX": false,
+    "rangeMeters": 6.0,
+    "fieldOfViewDegrees": 120
+  }
+}
