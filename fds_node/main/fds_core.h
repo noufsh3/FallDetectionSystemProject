@@ -350,7 +350,7 @@ class Core {
     }
     if (len < (int)n)
       len += snprintf(buf + len, n - len,
-                      "],\"couch\":{\"kg\":%.1f,\"occupied\":%s},\"offset\":{\"x\":%.3f,\"z\":%.3f},"
+                      "],\"couch\":{\"kg\":%.2f,\"occupied\":%s},\"offset\":{\"x\":%.3f,\"z\":%.3f},"
                       "\"radar\":{\"x\":%.3f,\"z\":%.3f,\"yaw\":%.1f,\"flip_x\":%d}}",
                       couchKg_, couchOccupied_ ? "true" : "false", offset_.x, offset_.z, radarPos_.x, radarPos_.z,
                       yawDeg_, flip_ ? 1 : 0);
@@ -372,7 +372,7 @@ class Core {
     (void)couchCounted;
     return snprintf(buf, n,
                     "{\"RoomNumber\":%d,\"Floor\":%d,\"CurrentBedStatus\":\"%s\",\"Velocity\":%.2f,"
-                    "\"Jerk\":%.1f,\"attention\":%s,\"people\":%d,\"couch_kg\":%.1f,\"t\":%lu}",
+                    "\"Jerk\":%.1f,\"attention\":%s,\"people\":%d,\"couch_kg\":%.2f,\"t\":%lu}",
                     ROOM_NUMBER, FLOOR_NUMBER, roomStatusName(roomStatus()), vmax, jmax,
                     attention() ? "true" : "false", people, couchKg_, (unsigned long)now);
   }
@@ -442,8 +442,9 @@ class Core {
     k.lastUpdateMs = now;
     k.seenThisFrame = live;
 
-    if (couchOccupied_ && st != person::FState::Walking && couch_.distanceTo(p) < 0.6f) {
-      watch_.calm();               // the couch weight says the person is on it
+    if (couchOccupied_ && st != person::FState::Walking) {
+      // weight on the couch: the (one) person is sitting there, wherever the radar puts them
+      watch_.calm();
       k.state = PState::OnCouch;
     } else {
       switch (st) {

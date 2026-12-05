@@ -97,6 +97,25 @@ namespace FallDetectionSystem
 
         private async void AckFall_Click(object sender, RoutedEventArgs e) => await MainWindowVM.SendCommandAsync("ack");
 
+        // ---------------------------------------------------------------- bed weight
+
+        private async void BedZero_Click(object sender, RoutedEventArgs e) =>
+            BedMsg.Text = await MainWindowVM.SendCommandAsync("tare")
+                ? "Sent. The couch must be empty."
+                : "Not connected to the broker.";
+
+        private async void BedCal_Click(object sender, RoutedEventArgs e)
+        {
+            if (!double.TryParse(BedKg.Text.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var kg) || kg <= 0)
+            {
+                BedMsg.Text = "Type the known weight in kg.";
+                return;
+            }
+            BedMsg.Text = await MainWindowVM.SendCommandAsync(string.Format(CultureInfo.InvariantCulture, "cal {0:0.###}", kg))
+                ? "Sent. Set to zero first, then put the known weight on the couch before pressing Calibrate."
+                : "Not connected to the broker.";
+        }
+
         // ---------------------------------------------------------------- radar position
 
         private void RadarEditor_Expanded(object sender, RoutedEventArgs e)

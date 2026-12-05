@@ -655,10 +655,14 @@ public partial class RoomTwinView : UserControl
 
         public int Slot { get; }
 
-        /// <summary>A standing (or, when fallen, lying) figure in the colour of its state.</summary>
+        private const double SeatTop = 0.45;    // m, height of the couch seat
+
+        private static bool Lying(string state) => state == "fallen";
+
+        /// <summary>A standing figure, a sitting one on the couch, or a lying one when fallen.</summary>
         private Model3D ModelFor(string state)
         {
-            var lying = state == "fallen";
+            var lying = Lying(state);
             if (_models.TryGetValue((state, lying), out var cached))
             {
                 return cached;
@@ -671,6 +675,13 @@ public partial class RoomTwinView : UserControl
             {
                 body.AddCylinder(new Point3D(-0.75 * u, 0.18 * u, 0), new Point3D(0.55 * u, 0.18 * u, 0), 0.34 * u, 20);
                 body.AddSphere(new Point3D(0.75 * u, 0.18 * u, 0), 0.14 * u, 16, 12);
+            }
+            else if (state == "on_couch")
+            {
+                // sitting: upper body above the seat, thighs forward along the seat
+                body.AddCylinder(new Point3D(0, 0.02 * u, 0), new Point3D(0, 0.62 * u, 0), 0.30 * u, 20);
+                body.AddSphere(new Point3D(0, 0.80 * u, 0), 0.14 * u, 16, 12);
+                body.AddCylinder(new Point3D(0, 0.08 * u, 0), new Point3D(0.42 * u, 0.08 * u, 0), 0.14 * u, 12);
             }
             else
             {
@@ -706,13 +717,18 @@ public partial class RoomTwinView : UserControl
         {
             var u = _owner._unitsPerMeter;
             _translate.OffsetX = floorPoint.X;
+            var sitting = person.State == "on_couch";
+            if (sitting)
+            {
+                floorPoint += new Vector3D(0, SeatTop * u, 0);
+            }
             _translate.OffsetY = floorPoint.Y;
             _translate.OffsetZ = floorPoint.Z;
             _body.Content = ModelFor(person.State);
-            var lying = person.State == "fallen";
-            _label.Position = floorPoint + new Vector3D(0, (lying ? 0.8 : 1.95) * u, 0);
+            var lying = Lying(person.State);
+            _label.Position = floorPoint + new Vector3D(0, (lying ? 0.8 : sitting ? 1.15 : 1.95) * u, 0);
             _label.Text = $"{person.DisplayName} · {person.DistanceText} · {PersonReading.StateText(person.State)}";
-            _line.Points = new Point3DCollection { _owner._sensorPoint, floorPoint + new Vector3D(0, (lying ? 0.2 : 1.0) * u, 0) };
+            _line.Points = new Point3DCollection { _owner._sensorPoint, floorPoint + new Vector3D(0, (lying ? 0.2 : sitting ? 0.5 : 1.0) * u, 0) };
 
             if (!_visible)
             {

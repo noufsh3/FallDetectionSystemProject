@@ -408,6 +408,23 @@
                                             </DockPanel>
                                         </Border>
 
+                                        <!-- bed weight: zero and calibrate the HX711 on the node -->
+                                        <Expander Header="Couch weight (HX711)" Foreground="#DCE6F2" FontSize="13" Margin="0,6,0,0">
+                                            <StackPanel Margin="4,6,0,0">
+                                                <TextBlock Foreground="#B8C7D9" TextWrapping="Wrap" Margin="0,0,0,6">
+                                                    <Run Text="Now: "/><Run Text="{Binding BedLoadText, Mode=OneWay}" Foreground="#F2F6FC" FontWeight="SemiBold"/>
+                                                    <LineBreak/><Run Text="Above 0 kg means the couch is occupied and someone is sitting on it."/>
+                                                </TextBlock>
+                                                <WrapPanel>
+                                                    <Button Content="Set to zero (couch empty)" Click="BedZero_Click" Padding="10,3" Margin="0,0,12,4"/>
+                                                    <TextBlock Text="Known weight (kg)" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                                    <TextBox x:Name="BedKg" Width="60" Text="5" Padding="3" Margin="0,0,6,4"/>
+                                                    <Button Content="Calibrate" Click="BedCal_Click" Padding="10,3" Margin="0,0,0,4"/>
+                                                </WrapPanel>
+                                                <TextBlock x:Name="BedMsg" Foreground="#8EA3BA" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Expander>
+
                                         <!-- where the radar is: saved on the node, the twin redraws from its messages -->
                                         <Expander Header="Radar position (reference point)" Foreground="#DCE6F2" FontSize="13" Margin="0,6,0,0"
                                                   Expanded="RadarEditor_Expanded">

@@ -172,6 +172,10 @@ namespace FallDetectionSystem.ViewModel
             }
         }
 
+        // couch centre in twin metres (fds_node config.h: x 2.00-2.90, z 1.15-2.20)
+        private const double CouchX = 2.45, CouchZ = 1.675;
+        private bool _couchOccupied;
+
         private void ProcessPeople(string payload)
         {
             using var doc = JsonDocument.Parse(payload);
@@ -202,6 +206,28 @@ namespace FallDetectionSystem.ViewModel
                 .ThenBy(p => p.Id)
                 .Take(People.Count)
                 .ToList();
+
+            // Couch weight above 0 kg: the couch is occupied and the person is sitting on it.
+            var couchKg = root.TryGetProperty("couch", out var c0) ? Num(c0, "kg") : 0;
+            _couchOccupied = couchKg > 0;
+            if (_couchOccupied)
+            {
+                var dist = RadarPose is { } rp ? Math.Sqrt(Math.Pow(CouchX - rp.X, 2) + Math.Pow(CouchZ - rp.Z, 2)) : 0;
+                var sitter = list.FirstOrDefault(p => p.State is not ("fallen" or "fall_suspected" or "walking"));
+                if (sitter != null)
+                {
+                    list[list.IndexOf(sitter)] = sitter with { State = "on_couch", Zone = "bed", X = CouchX, Z = CouchZ, Dist = dist, Speed = 0 };
+                }
+                else if (list.Count < People.Count && !list.Any(p => p.State == "fallen"))
+                {
+                    list.Add(new { Id = 0, Src = "weight", X = CouchX, Z = CouchZ, Dist = dist, Speed = 0.0, Jerk = 0.0, Ratio = 0.0,
+                                   State = "on_couch", Zone = "bed", Check = 0.0, Seen = false });
+                }
+            }
+            if (LiveRoom.CurrentBedStatus != Status.FallRisk)
+            {
+                LiveRoom.CurrentBedStatus = _couchOccupied ? Status.InBed : Status.LeftBed;
+            }
 
             for (var i = 0; i < People.Count; i++)
             {
@@ -236,9 +262,7 @@ namespace FallDetectionSystem.ViewModel
 
             if (root.TryGetProperty("couch", out var couch))
             {
-                var kg = Num(couch, "kg");
-                var occupied = couch.TryGetProperty("occupied", out var o) && o.ValueKind == JsonValueKind.True;
-                BedLoadText = $"{kg:0.0} kg · {(occupied ? "occupied" : "empty")}";
+                BedLoadText = $"{Num(couch, "kg"):0.00} kg · {(_couchOccupied ? "occupied, someone sitting" : "empty")}";
             }
 
             if (root.TryGetProperty("radar", out var radar))
@@ -259,7 +283,8 @@ namespace FallDetectionSystem.ViewModel
             NodeOnline ??= true;
             if (Enum.TryParse<Status>(Str(root, "CurrentBedStatus", ""), out var status))
             {
-                LiveRoom.CurrentBedStatus = status;
+                // the couch weight decides InBed / LeftBed here; a fall from the node always wins
+                LiveRoom.CurrentBedStatus = status == Status.FallRisk ? status : _couchOccupied ? Status.InBed : Status.LeftBed;
             }
             LiveRoom.Velocity = Num(root, "Velocity");
             LiveRoom.Jerk = Num(root, "Jerk");
@@ -278,10 +303,10 @@ namespace FallDetectionSystem.ViewModel
             RoomStatusText = LiveRoom.CurrentBedStatus switch
             {
                 Status.FallRisk => "FALL DETECTED – check the patient, then acknowledge",
-                Status.InBed => "Patient in bed",
-                _ => "Bed empty",
+                Status.InBed => "Couch occupied, patient sitting",
+                _ => "Couch empty",
             } + (Attention ? " · checking a possible fall…" : "")
-              + $" · couch {Num(root, "couch_kg"):0.0} kg";
+              + $" · couch {Num(root, "couch_kg"):0.00} kg";
         }
 
         /// <summary>Shows the alarm. Only a status message without FallRisk (after "ack") ends it.</summary>

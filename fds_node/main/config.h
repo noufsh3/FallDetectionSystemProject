@@ -93,8 +93,8 @@
 // Raw HX711 counts per kg. Calibrate once: put a known weight on the couch and
 // send MQTT command "cal 20.0" (kg); the result is saved in flash.
 #define SCALE_COUNTS_PER_KG 21000.0f
-#define COUCH_OCCUPIED_KG 20.0f   // above this for COUCH_DEBOUNCE_MS -> someone is on it
-#define COUCH_EMPTY_KG 10.0f      // below this for COUCH_DEBOUNCE_MS -> it is empty
+#define COUCH_OCCUPIED_KG 0.0f    // above this for COUCH_DEBOUNCE_MS -> someone is sitting on the couch
+#define COUCH_EMPTY_KG 0.0f       // at or below this for COUCH_DEBOUNCE_MS -> the couch is empty
 #define COUCH_DEBOUNCE_MS 1500
 #define TARE_ON_BOOT 0            // 1 = zero the scale at every boot (couch must be empty!)
 

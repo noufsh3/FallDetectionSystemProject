@@ -45,7 +45,7 @@ namespace FallDetectionSystem.Model
         public bool Seen { get; private set; }
 
         public string DisplayName => !IsDetected ? $"Person {Slot}"
-            : Source == "weight" ? "Person on couch" : $"Person #{Id}";
+            : Source == "weight" ? "Person sitting on the couch" : $"Person #{Id}";
         public string StatusText => !IsDetected ? "Not detected" : StateText(State) + (Seen || Source == "weight" ? "" : " (radar lost them)");
         public string DistanceText => IsDetected ? $"{DistanceMeters:0.00} m" : "—";
         public string PositionText => IsDetected ? $"x {X:0.00} m   z {Z:0.00} m" : "x —   z —";
@@ -79,7 +79,7 @@ namespace FallDetectionSystem.Model
         {
             "walking" => "Walking",
             "still" => "Still",
-            "on_couch" => "On the couch",
+            "on_couch" => "Sitting on the couch",
             "fall_suspected" => "Possible fall",
             "fallen" => "FALLEN",
             _ => state,
@@ -87,7 +87,7 @@ namespace FallDetectionSystem.Model
 
         public static string ZoneText(string zone) => zone switch
         {
-            "bed" => "On the bed (couch)",
+            "bed" => "On the couch",
             "bed_side" => "Beside the bed",
             "door" => "At the door",
             "floor" => "Open floor",
